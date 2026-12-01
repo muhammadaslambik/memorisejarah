@@ -97,6 +97,21 @@ export function VideoLainnyaSamping({ items }: { items: ItemSamping[] }) {
 
   const lg = siap && lebar;
   const kecil = siap && !lebar;
+
+  // PAKET-43: tinggi kotak gulir (mode luas) = ruang dari puncak daftar sampai tepat di atas tombol yang menempel. Dihitung juga SEBELUM tampilan berganti (saat tombol diklik),
+  // sehingga kotak sudah terkunci di tinggi yang benar sejak frame pertama dan tidak pernah sempat memanjang ke bawah tombol.
+  const kunciTinggiLuas = () => {
+    const ul = daftar.current;
+    if (!ul) return;
+    const u = ul.getBoundingClientRect();
+    const t = tombol.current?.getBoundingClientRect();
+    const dasarBadan = badan.current?.getBoundingClientRect().bottom ?? u.bottom;
+    const hMaks = dasarBadan - u.top - ((t?.height ?? 32) + 12);
+    const hTombol = t ? t.top - GAP_TOMBOL - u.top : hMaks;
+    ul.style.flex = "none";
+    ul.style.height = `${Math.round(Math.max(96, Math.min(hMaks, hTombol)))}px`;
+  };
+  const alihkan = () => { if (lg && !luas) kunciTinggiLuas(); setLuas((v) => !v); };
   let tampil = items;
   let mode: "lebih" | "kurang" | null = null;
   let sisa = 0;
@@ -117,7 +132,7 @@ export function VideoLainnyaSamping({ items }: { items: ItemSamping[] }) {
     : luas ? `max-h-[32rem] overflow-y-auto pr-1 ${GULIR}` : "";
 
   return (
-    <div className="flex flex-col lg:absolute lg:inset-0">
+    <div className="flex flex-col lg:absolute lg:inset-0 lg:overflow-clip">
       <h2 className="shrink-0 font-serif text-lg font-bold">Video Lainnya</h2>
       {/* PENTING: tidak boleh ada overflow hidden/auto pada wadah di atas tombol, karena akan mematikan sifat menempel (sticky) */}
       <div ref={badan} className="mt-3 flex min-h-0 flex-1 flex-col">
@@ -139,9 +154,11 @@ export function VideoLainnyaSamping({ items }: { items: ItemSamping[] }) {
         </ul>
         {mode && (
           <div ref={tombol} className={`mt-3 shrink-0 lg:sticky lg:bottom-4 lg:z-10 ${luas ? "lg:mt-auto" : ""}`}>
+            {/* penutup berwarna situs di bawah tombol: isi daftar tidak pernah terlihat di bawah tombol, sekalipun ada frame peralihan (dipotong di dasar kolom oleh overflow-clip) */}
+            <span aria-hidden className="pointer-events-none absolute inset-x-0 top-full hidden h-[200vh] bg-ms-bg lg:block" />
             <button
               type="button"
-              onClick={() => setLuas((v) => !v)}
+              onClick={alihkan}
               aria-expanded={luas}
               className="flex h-8 w-full items-center justify-center gap-1.5 rounded-full border border-ms-line bg-ms-bg px-4 text-xs font-semibold text-ms-cream/85 shadow-[0_0_0_6px_rgb(var(--ms-bg))] transition hover:border-ms-gold hover:text-ms-gold"
             >

@@ -1,39 +1,16 @@
 "use server";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import { and, eq, ne, sql } from "drizzle-orm";
-import { db, users, posts } from "@/db";
-import { canDeletePost, canEditPost, createSession, isReviewer, needsApproval, requireUser, verifyPassword } from "./auth";
+import { and, eq, ne } from "drizzle-orm";
+import { db, posts } from "@/db";
+import { canDeletePost, canEditPost, isReviewer, needsApproval, requireUser } from "./auth";
 import { safeCoverUrl, sanitizeHtml } from "./sanitize";
 import { kategoriUtama, simpanKategori } from "./post-kategori";
-import { clearFailures, clientIp, isLocked, recordFailure } from "./ratelimit";
 import { bersihkanYatim, urlIKDalam } from "./imagekit";
 
 const slugify = (s: string) =>
   s.toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim()
     .replace(/[\s_]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
-
-export async function login(fd: FormData) {
-  const email = String(fd.get("email") ?? "").trim().toLowerCase();
-  const password = String(fd.get("password") ?? "");
-  const ip = await clientIp();
-
-  // Terlalu banyak percobaan gagal: tolak tanpa memeriksa password
-  if (await isLocked(email, ip)) redirect("/admin/login?error=locked");
-
-  const [u] = await db().select().from(users).where(sql`lower(${users.email}) = ${email}`).limit(1);
-  const pwOk = !!u && (await verifyPassword(password, u.passwordHash));
-  // Pendaftar admin/editor yang belum disetujui: beri tahu hanya jika password benar
-  if (u && pwOk && !u.active && u.pendingRole) redirect("/admin/login?error=pending");
-  const ok = pwOk && !!u && u.active;
-  if (!u || !ok) {
-    await recordFailure(email, ip);
-    redirect("/admin/login?error=1");
-  }
-  await clearFailures(email);
-  await createSession(u.id);
-  redirect("/admin");
-}
 
 export async function logout() {
   (await cookies()).delete("session");

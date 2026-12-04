@@ -1,15 +1,18 @@
 // PAKET-4A
+// PAKET-46: 20 gambar per halaman + penanda "(halaman/total)" di tengah antara tombol Sebelumnya dan Berikutnya.
 import Link from "next/link";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { db, images } from "@/db";
 import { GambarCard } from "@/components/content/GambarCard";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Gambar" };
-const PER_PAGE = 15;
+const PER_PAGE = 20;
 
 export default async function Gambar({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const page = Math.max(1, Number((await searchParams).page) || 1);
+  const [{ jumlah }] = await db().select({ jumlah: sql<number>`count(*)` }).from(images).where(eq(images.status, "published"));
+  const totalHalaman = Math.max(1, Math.ceil(Number(jumlah) / PER_PAGE));
   const rows = await db().select().from(images).where(eq(images.status, "published"))
     .orderBy(desc(images.publishedAt)).limit(PER_PAGE + 1).offset((page - 1) * PER_PAGE);
   const tampil = rows.slice(0, PER_PAGE);
@@ -29,9 +32,14 @@ export default async function Gambar({ searchParams }: { searchParams: Promise<{
           <p className="mt-10 text-ms-cream/60">Belum ada gambar.</p>
         )}
         {(page > 1 || hasNext) && (
-          <div className="mt-10 flex items-center justify-between">
-            {page > 1 ? <Link href={href(page - 1)} className={tombol}>&larr; Sebelumnya</Link> : <span />}
-            {hasNext && <Link href={href(page + 1)} className={tombol}>Berikutnya &rarr;</Link>}
+          <div className="mt-10 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+            <div className="justify-self-start">
+              {page > 1 && <Link href={href(page - 1)} className={tombol}>&larr; Sebelumnya</Link>}
+            </div>
+            <span className="text-sm tabular-nums text-ms-cream/70" aria-label={`Halaman ${page} dari ${totalHalaman}`}>({page}/{totalHalaman})</span>
+            <div className="justify-self-end">
+              {hasNext && <Link href={href(page + 1)} className={tombol}>Berikutnya &rarr;</Link>}
+            </div>
           </div>
         )}
       </section>

@@ -1,3 +1,4 @@
+// PAKET-49: penghitung 1/N dan tombol jeda ditandai notranslate (Google Translate membungkus teks yang berubah-ubah sehingga angkanya macet).
 // PAKET-2A/15K: karusel utama beranda. Berupa jalur geser horizontal asli peramban: seret satu jari (ponsel) atau geser dua jari di
 // trackpad (desktop). Gambar tiap artikel bersambung langsung dengan artikel sebelum/sesudahnya dan bergeser mengikuti jari tanpa jeda.
 // Panah, titik, jeda, dan putar otomatis tetap ada.
@@ -142,13 +143,13 @@ export function HeroCarousel({ slides }: { slides: Slide[] }) {
       </div>
       {n > 1 && (
         <>
-          <div className="absolute right-3 top-3 z-20 rounded-full border border-ms-line bg-ms-bg/80 px-2.5 py-1 text-[11px] font-semibold text-ms-cream/90 sm:right-5 sm:top-4" aria-hidden="true">{i + 1}/{n}</div>
+          <div translate="no" className="notranslate absolute right-3 top-3 z-20 rounded-full border border-ms-line bg-ms-bg/80 px-2.5 py-1 text-[11px] font-semibold text-ms-cream/90 sm:right-5 sm:top-4" aria-hidden="true">{`${i + 1}/${n}`}</div>
           <button type="button" aria-label="Sebelumnya" onClick={() => { sentuh(); ke(i - 1); }} className={`${bulat} left-3 sm:left-5`}>&lsaquo;</button>
           <button type="button" aria-label="Berikutnya" onClick={() => { sentuh(); ke(i + 1); }} className={`${bulat} right-3 sm:right-5`}>&rsaquo;</button>
           <div className="absolute bottom-4 right-4 z-20 flex items-center gap-3 sm:right-16">
             <button
               type="button" aria-label={jeda ? "Putar" : "Jeda"} onClick={() => setJeda(!jeda)}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-ms-line bg-ms-bg/80 text-[11px] text-ms-cream hover:border-ms-gold hover:text-ms-gold"
+              translate="no" className="notranslate flex h-8 w-8 items-center justify-center rounded-full border border-ms-line bg-ms-bg/80 text-[11px] text-ms-cream hover:border-ms-gold hover:text-ms-gold"
             >
               {jeda ? "\u25B6" : "II"}
             </button>

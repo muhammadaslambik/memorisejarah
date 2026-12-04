@@ -1,4 +1,6 @@
 // PAKET-3A: dropdown yang tidak terpotong oleh area menu yang bisa digeser
+// PAKET-48: isi menu selalu ada di halaman (hanya disembunyikan), supaya ikut diterjemahkan Google Translate di mode terjemahan.
+// Sebelumnya menu baru dibuat saat disorot, sehingga teksnya muncul setelah proses terjemahan selesai dan tetap berbahasa Indonesia.
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -36,11 +38,14 @@ export function NavDropdown({ label, href, children }: { label: string; href?: s
       ) : (
         <button type="button" onClick={() => (pos ? tutup() : buka())} className={cls}>{label} &#9662;</button>
       )}
-      {pos && (
-        <div style={{ top: pos.top, left: pos.left }} className={navMenuBox} onClick={tutup}>
-          {children}
-        </div>
-      )}
+      <div
+        style={{ top: pos?.top ?? 0, left: pos?.left ?? 0 }}
+        className={`${navMenuBox} ${pos ? "" : "invisible pointer-events-none opacity-0"}`}
+        aria-hidden={!pos}
+        onClick={tutup}
+      >
+        {children}
+      </div>
     </div>
   );
 }

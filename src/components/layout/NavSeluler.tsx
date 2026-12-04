@@ -1,3 +1,4 @@
+// PAKET-48: daftar submenu Artikel dan Pustaka selalu ada di halaman (hanya disembunyikan) agar ikut diterjemahkan Google Translate.
 // PAKET-15F: menu seluler lengkap. Artikel dan Pustaka membuka submenu saat diketuk; tautan lain langsung pindah halaman.
 "use client";
 import Link from "next/link";
@@ -33,7 +34,15 @@ export function NavSeluler({ artikel, pustaka }: { artikel: Tautan[]; pustaka: T
       {label}{panah(buka === k)}
     </button>
   );
-  const daftar = buka === "artikel" ? artikel : buka === "pustaka" ? pustaka : [];
+  const panel = (k: Exclude<Kunci, null>, daftar: Tautan[]) => (
+    <div key={k} aria-hidden={buka !== k} className={`absolute inset-x-0 top-full z-50 max-h-[60vh] overflow-y-auto border-b border-ms-line bg-ms-surface p-3 shadow-2xl ${buka === k ? "" : "invisible pointer-events-none opacity-0"}`}>
+      <div className="grid grid-cols-2 gap-1">
+        {daftar.map((t, i) => (
+          <Link key={t.href} href={t.href} tabIndex={buka === k ? 0 : -1} className={`${navSub} ${i === 0 ? "col-span-2 font-semibold text-ms-gold" : ""}`}>{t.label}</Link>
+        ))}
+      </div>
+    </div>
+  );
 
   return (
     <div ref={akar} className="lg:hidden">
@@ -48,15 +57,8 @@ export function NavSeluler({ artikel, pustaka }: { artikel: Tautan[]; pustaka: T
         <Link href="/tentang" className={biasa}>Tentang</Link>
         <Link href="/tentang/redaksi" className={biasa}>Redaksi</Link>
       </nav>
-      {buka && (
-        <div className="absolute inset-x-0 top-full z-50 max-h-[60vh] overflow-y-auto border-b border-ms-line bg-ms-surface p-3 shadow-2xl">
-          <div className="grid grid-cols-2 gap-1">
-            {daftar.map((t, i) => (
-              <Link key={t.href} href={t.href} className={`${navSub} ${i === 0 ? "col-span-2 font-semibold text-ms-gold" : ""}`}>{t.label}</Link>
-            ))}
-          </div>
-        </div>
-      )}
+      {panel("artikel", artikel)}
+      {panel("pustaka", pustaka)}
     </div>
   );
 }

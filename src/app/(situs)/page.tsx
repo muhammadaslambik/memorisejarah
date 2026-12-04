@@ -1,7 +1,7 @@
 // PAKET-2D
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
-import { db, posts, categories, users, videos } from "@/db";
+import { db, posts, categories, users, videos, redaksi } from "@/db";
 import { kolomKartu } from "@/lib/kolom";
 import { PostCard, tanggal } from "@/components/content/PostCard";
 import { PostCardMini } from "@/components/content/PostCardMini";
@@ -23,15 +23,20 @@ const wadah = "hp-mepet mx-auto max-w-[90rem] px-1 sm:px-6 md:px-10 lg:px-16";
 export default async function Home() {
   const d = db();
   const heroN = Math.min(100, Math.max(1, Math.round(Number((await getSitus()).heroJumlah)) || 4));
-  const [hasil, cats, vids, hero] = await Promise.all([
+  const [hasil, cats, vids, hero, profil] = await Promise.all([
     d.select({ p: kolomKartu, penulis: users.name }).from(posts).leftJoin(users, eq(posts.authorId, users.id))
       .where(eq(posts.status, "published")).orderBy(desc(posts.publishedAt)).limit(13),
     d.select().from(categories),
     d.select().from(videos).where(eq(videos.status, "published")).orderBy(desc(videos.featured), desc(videos.publishedAt)).limit(15),
     d.select({ p: kolomKartu, penulis: users.name }).from(posts).leftJoin(users, eq(posts.authorId, users.id))
       .where(eq(posts.status, "published")).orderBy(desc(posts.featured), desc(posts.publishedAt)).limit(heroN),
+    d.select({ userId: redaksi.userId, nama: redaksi.name }).from(redaksi).where(eq(redaksi.aktif, true)).orderBy(redaksi.id).catch(() => []),
   ]);
-  const rows = hasil.map((r) => ({ ...r.p, penulis: r.penulis ?? "" }));
+  // PAKET-47: nama penulis = nama profil redaksi (tanpa gelar), sama seperti di halaman artikel; bukan nama akun ("Admin")
+  const namaProfil = new Map<number, string>();
+  for (const m of profil) if (m.userId != null && !namaProfil.has(m.userId)) namaProfil.set(m.userId, m.nama.split(",")[0].trim());
+  const namaPenulis = (authorId: number | null, akun: string | null) => (authorId != null && namaProfil.get(authorId)) || akun || "";
+  const rows = hasil.map((r) => ({ ...r.p, penulis: namaPenulis(r.p.authorId, r.penulis) }));
   const namaKat = new Map(cats.map((c) => [c.id, c.name]));
   const kat = (id: number | null) => (id ? namaKat.get(id) ?? "" : "");
   // Pilihan = artikel bertanda featured; kalau kurang dari 4, dilengkapi artikel terbaru
@@ -49,7 +54,7 @@ export default async function Home() {
 
   const slides = hero.map((r) => ({
     slug: r.p.slug, title: r.p.title, coverUrl: r.p.coverUrl, kategori: kat(r.p.categoryId),
-    tanggal: tanggal(r.p.publishedAt), penulis: r.penulis ?? "",
+    tanggal: tanggal(r.p.publishedAt), penulis: namaPenulis(r.p.authorId, r.penulis),
   }));
   const vidAtas = vids.slice(0, 3);
   const vidStrip = vids.slice(3);

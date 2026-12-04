@@ -57,7 +57,7 @@ export default async function Cari({ searchParams }: { searchParams: Promise<{ q
         {tampil.length > 0 && (
           <>
             <p className="mt-8 text-sm text-ms-cream/60">Hasil untuk &ldquo;{q}&rdquo;{page > 1 ? ` (halaman ${page})` : ""}</p>
-            <div className="mt-4 grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-5">
+            <div className="mt-4 grid grid-cols-2 items-start gap-1.5 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
               {tampil.map((p) => <PostCardMini key={p.id} p={p} kategori={p.categoryId ? nama.get(p.categoryId) : undefined} />)}
             </div>
           </>

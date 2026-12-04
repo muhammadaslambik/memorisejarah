@@ -1,7 +1,6 @@
 // PAKET-12D3: halaman penulis di alamat /nama-penulis (profil, tombol Lihat Biografi, dan daftar tulisan).
 // Nama folder [tahun] dipertahankan karena sudah dipakai rute alamat lama WordPress (/YYYY/MM/DD/slug);
 // di halaman ini isinya adalah nama-penulis, bukan tahun.
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, desc, eq } from "drizzle-orm";
 import { db, redaksi, redaksiTim, posts, users } from "@/db";
@@ -10,6 +9,7 @@ import { kolomKartu } from "@/lib/kolom";
 import { kecil } from "@/lib/gambar-url";
 import { namaTim, tautanAman } from "@/lib/redaksi";
 import { Avatar } from "@/components/content/Avatar";
+import { TautanKembali } from "@/components/content/TautanKembali";
 import { PostCardMini } from "@/components/content/PostCardMini";
 import { BiografiLengkap } from "@/components/content/BiografiLengkap";
 import { sanitizeHtml } from "@/lib/sanitize";
@@ -41,8 +41,10 @@ export async function generateMetadata({ params }: { params: Promise<{ tahun: st
   };
 }
 
-export default async function Profil({ params }: { params: Promise<{ tahun: string }> }) {
+export default async function Profil({ params, searchParams }: { params: Promise<{ tahun: string }>; searchParams: Promise<{ dari?: string }> }) {
   const m = await cari((await params).tahun);
+  const dari = (await searchParams).dari;
+  const slugArtikel = dari && /^[\w%-]{1,200}$/.test(dari) ? dari : undefined; // hanya slug artikel yang aman
   if (!m) notFound();
   const d = db();
   const [tim, tulisan] = await Promise.all([
@@ -82,7 +84,7 @@ export default async function Profil({ params }: { params: Promise<{ tahun: stri
     <div className="-mb-16 min-h-[70vh] bg-ms-bg pb-24 text-ms-cream">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <section className="mx-auto max-w-5xl px-6 pt-12">
-        <Link href="/tentang/redaksi" className="text-sm text-ms-cream/60 hover:text-ms-gold">&larr; Susunan Redaksi</Link>
+        <TautanKembali slugArtikel={slugArtikel} />
         <div className="mt-6 flex flex-col gap-8 rounded-2xl border border-ms-line bg-ms-surface p-6 md:flex-row md:p-10">
           <div className="shrink-0"><Avatar nama={m.name} url={m.fotoUrl} ukuran={180} /></div>
           <div className="min-w-0">
@@ -111,7 +113,7 @@ export default async function Profil({ params }: { params: Promise<{ tahun: stri
       {tulisan.length > 0 && (
         <section className="mx-auto mt-12 max-w-[90rem] px-6 md:px-10 lg:px-16">
           <h2 className="font-serif text-xl sm:text-2xl font-bold">Tulisan oleh {m.name.split(",")[0]}</h2>
-          <div className="mt-5 grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-5">
+          <div className="mt-5 grid grid-cols-2 items-start gap-1.5 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
             {tulisan.map((p) => <PostCardMini key={p.id} p={p} />)}
           </div>
         </section>

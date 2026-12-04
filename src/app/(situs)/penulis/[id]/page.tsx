@@ -40,7 +40,7 @@ export default async function TulisanPenulis({ params }: { params: Promise<{ id:
         {tulisan.length === 0 ? (
           <p className="mt-10 text-ms-cream/70">Belum ada tulisan yang terbit.</p>
         ) : (
-          <div className="mt-8 grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-5">
+          <div className="mt-8 grid grid-cols-2 items-start gap-1.5 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
             {tulisan.map((t) => <PostCardMini key={t.id} p={t} />)}
           </div>
         )}

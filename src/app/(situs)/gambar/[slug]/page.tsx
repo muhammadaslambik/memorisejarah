@@ -45,7 +45,7 @@ export default async function GambarPage({ params }: { params: Promise<{ slug: s
       {lain.length > 0 && (
         <section className="mx-auto mt-14 max-w-[90rem] px-6 md:px-10 lg:px-16">
           <h2 className="font-serif text-xl sm:text-2xl font-bold">Gambar Lainnya</h2>
-          <div className="mt-4 grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 items-start gap-1.5 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
             {lain.map((x) => <GambarCard key={x.id} g={x} />)}
           </div>
         </section>

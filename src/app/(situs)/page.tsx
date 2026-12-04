@@ -53,7 +53,7 @@ export default async function Home() {
   }));
   const vidAtas = vids.slice(0, 3);
   const vidStrip = vids.slice(3);
-  const grid5 = "mt-6 grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5 max-sm:[&>*:last-child:nth-child(odd)]:hidden"; // di HP: jumlah genap agar kanan-kiri seimbang
+  const grid5 = "mt-6 grid grid-cols-2 items-start gap-1.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5 max-sm:[&>*:last-child:nth-child(odd)]:hidden"; // di HP: jumlah genap agar kanan-kiri seimbang
 
   return (
     <div className="-mb-16 min-h-[70vh] bg-ms-bg pb-24 text-ms-cream">
@@ -95,7 +95,7 @@ export default async function Home() {
 
       <section className={`${wadah} pt-8 sm:pt-14`}>
         <SectionTitle>Artikel Terbaru</SectionTitle>
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+        <div className="mt-6 grid gap-3 sm:grid-cols-2 sm:items-start sm:gap-4 lg:grid-cols-3">
           {baris1.map((p) => <PostCard key={p.id} p={p} kategori={kat(p.categoryId)} />)}
         </div>
         {baris2.length > 0 && (
@@ -130,7 +130,7 @@ export default async function Home() {
       {vids.length > 0 && (
         <section className={`${wadah} pt-8 sm:pt-14`}>
           <SectionTitle>Video Pilihan</SectionTitle>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 sm:items-start sm:gap-4 lg:grid-cols-3">
             {vidAtas.map((v) => <VideoCard key={v.id} v={v} />)}
           </div>
           {vidStrip.length > 0 && (

@@ -1,3 +1,4 @@
+// PAKET-52: warna daftar hasil mengikuti tema CMS (terang/gelap) agar terbaca.
 // PAKET-51: pemilih artikel untuk CMS. Mode satu (sorotan) atau banyak (daftar berurutan); nilainya dikirim lewat input tersembunyi.
 "use client";
 import { useMemo, useState } from "react";
@@ -32,7 +33,7 @@ export function PilihArtikel({ nama, semua, awal, banyak = false }: { nama: stri
             const a = peta.get(id);
             if (!a) return null;
             return (
-              <li key={id} className="flex items-center gap-2 rounded-lg border border-black/10 bg-white/60 px-3 py-2 text-sm">
+              <li key={id} className="flex items-center gap-2 rounded-lg border border-[var(--a-line)] bg-[var(--a-card2)] px-3 py-2 text-sm text-[var(--a-text)]">
                 {banyak && <span className="a-muted w-5 shrink-0 text-xs">{i + 1}</span>}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{a.title}</span>
@@ -58,11 +59,11 @@ export function PilihArtikel({ nama, semua, awal, banyak = false }: { nama: stri
         className="w-full"
       />
       {q.trim() !== "" && (
-        <ul className="max-h-60 overflow-y-auto rounded-lg border border-black/10 bg-white/80 text-sm">
+        <ul className="max-h-60 overflow-y-auto rounded-lg border border-[var(--a-line)] bg-[var(--a-card2)] text-sm text-[var(--a-text)] shadow-lg">
           {hasil.length === 0 && <li className="a-muted px-3 py-2 text-xs">Tidak ada artikel terbit yang cocok.</li>}
           {hasil.map((a) => (
             <li key={a.id}>
-              <button type="button" onClick={() => tambah(a.id)} className="block w-full px-3 py-2 text-left hover:bg-black/5">
+              <button type="button" onClick={() => tambah(a.id)} className="block w-full px-3 py-2 text-left text-[var(--a-text)] hover:bg-[color-mix(in_srgb,var(--a-accent)_16%,transparent)]">
                 <span className="block truncate">{a.title}</span>
                 <span className="a-muted block text-xs">{a.tanggal}</span>
               </button>

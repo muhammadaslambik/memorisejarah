@@ -52,7 +52,7 @@ export function MenuAkun({ nama, peran, inisial, foto, logout }: Props) {
           </div>
           <div className="mb-1 border-t" style={{ borderColor: "var(--a-line)" }} />
           <Link href="/admin/akun" role="menuitem" onClick={() => setBuka(false)} className="a-menu-item">Akun Saya</Link>
-          <Link href="/" target="_blank" role="menuitem" onClick={() => setBuka(false)} className="a-menu-item md:hidden">Lihat Situs</Link>
+          <Link href="/" role="menuitem" onClick={() => setBuka(false)} className="a-menu-item md:hidden">Lihat Situs</Link>
           <form action={logout}><button role="menuitem" className="a-menu-item w-full text-left">Keluar</button></form>
         </div>
       )}

@@ -15,6 +15,8 @@ import { AgendaKartu } from "@/components/home/AgendaKartu";
 import { VideoStrip } from "@/components/home/VideoStrip";
 import { VideoCard } from "@/components/content/VideoCard";
 import { KaruselKartu } from "@/components/home/KaruselKartu";
+import { VideoCardPutar } from "@/components/content/VideoCardPutar";
+import { GrupPemutarInfo } from "@/components/home/PemutarKartu";
 import { PilihanSamping } from "@/components/home/PilihanSamping";
 import { getBeranda } from "@/lib/beranda";
 
@@ -142,10 +144,19 @@ export default async function Home() {
       {vids.length > 0 && (
         <section className={`${wadah} pt-8 sm:pt-14`}>
           <SectionTitle>Video Pilihan</SectionTitle>
-          <div className="mt-6">
-            <KaruselKartu tampil={cfg.videoTampil} batasLebar>
-              {vidAtas.map((v) => <VideoCard key={v.id} v={v} />)}
-            </KaruselKartu>
+          {/* PAKET-52: 1 video terlihat = diputar langsung di beranda dan dirapatkan ke garis judul di layar lebar */}
+          <div className={cfg.videoTampil === 1 ? "mt-3 xl:-mt-2.5" : "mt-6"}>
+            {cfg.videoTampil === 1 ? (
+              <GrupPemutarInfo>
+                <KaruselKartu tampil={1} batasLebar>
+                  {vidAtas.map((v) => <VideoCardPutar key={v.id} slug={v.slug} title={v.title} youtubeId={v.youtubeId} tanggalTeks={tanggal(v.publishedAt)} />)}
+                </KaruselKartu>
+              </GrupPemutarInfo>
+            ) : (
+              <KaruselKartu tampil={cfg.videoTampil} batasLebar>
+                {vidAtas.map((v) => <VideoCard key={v.id} v={v} />)}
+              </KaruselKartu>
+            )}
           </div>
           {vidStrip.length > 0 && (
             <>

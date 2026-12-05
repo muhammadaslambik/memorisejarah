@@ -1,3 +1,4 @@
+// PAKET-52: semua tautan membuka situs di tab yang sama (tanpa tab baru).
 // PAKET-15K: tombol "Lihat Situs" di bilah atas CMS: Beranda website + halaman yang sesuai dengan bagian CMS yang sedang dibuka.
 "use client";
 import Link from "next/link";
@@ -26,7 +27,7 @@ export function MenuLihatSitus() {
   const k = KONTEKS.find(([p]) => jalur === p || jalur.startsWith(p + "/"));
   const item = "block rounded-lg px-3 py-2 text-sm hover:bg-white/5";
   // hanya satu pilihan (Beranda): langsung ke beranda tanpa menu
-  if (!k) return <Link href="/" target="_blank" rel="noopener" className="a-btn-soft hidden md:inline-flex">Lihat Situs &#8599;</Link>;
+  if (!k) return <Link href="/" className="a-btn-soft hidden md:inline-flex">Lihat Situs</Link>;
 
   return (
     <div ref={akar} className="relative hidden md:block">
@@ -35,8 +36,8 @@ export function MenuLihatSitus() {
       </button>
       {buka && (
         <div role="menu" className="a-card absolute right-0 top-12 z-50 w-60 p-2 shadow-xl">
-          <Link href="/" target="_blank" rel="noopener" role="menuitem" onClick={() => setBuka(false)} className={item}>Beranda website &#8599;</Link>
-          {k && <Link href={k[2]} target="_blank" rel="noopener" role="menuitem" onClick={() => setBuka(false)} className={item}>{k[1]} &#8599;</Link>}
+          <Link href="/" role="menuitem" onClick={() => setBuka(false)} className={item}>Beranda website</Link>
+          {k && <Link href={k[2]} role="menuitem" onClick={() => setBuka(false)} className={item}>{k[1]}</Link>}
         </div>
       )}
     </div>

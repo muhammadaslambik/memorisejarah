@@ -16,7 +16,7 @@ export function KaruselKartu({ tampil, children, batasLebar = false }: { tampil:
   const sm = n === 1 ? "sm:basis-full" : "sm:basis-[calc((100%-1rem)/2)]";
   const panah = item.length > Math.min(n, 2);
   const bulat = `absolute top-1/2 z-10 h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-ms-line bg-ms-bg/90 text-2xl leading-none text-ms-cream transition hover:border-ms-gold hover:text-ms-gold max-sm:hidden sm:flex ${item.length <= n ? "lg:hidden" : ""}`;
-  const tengah = batasLebar && n === 1 ? "lg:[&>*]:mx-auto lg:[&>*]:max-w-3xl" : "";
+  const tengah = batasLebar && n === 1 ? "lg:[&>*]:mx-auto lg:[&>*]:max-w-[52rem]" : "";
   return (
     <div className="relative">
       <div ref={ref} className="flex snap-x snap-proximity items-start gap-3 overflow-x-auto overscroll-x-contain pb-1 sm:gap-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

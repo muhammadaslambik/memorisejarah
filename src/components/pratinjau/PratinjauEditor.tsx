@@ -66,6 +66,18 @@ const segmen = (aktif: boolean) => `px-3.5 py-1.5 text-sm ${aktif ? "bg-[#d9a441
 
 type Ukur = { w: number; h: number };
 
+// PAKET-57: di bingkai tablet dan ponsel, penunjuk gulir (scrollbar) di dalam halaman disembunyikan seperti di perangkat sungguhan; menggulir tetap bisa.
+const sembunyikanGulir = (f: HTMLIFrameElement) => {
+  try {
+    const dok = f.contentDocument;
+    if (!dok || dok.querySelector("style[data-ms-gulir]")) return;
+    const gaya = dok.createElement("style");
+    gaya.setAttribute("data-ms-gulir", "1");
+    gaya.textContent = "html,body{scrollbar-width:none!important;-ms-overflow-style:none!important}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}";
+    dok.head.appendChild(gaya);
+  } catch { /* lintas asal: abaikan */ }
+};
+
 function Bingkai({ d, skala, label, nama, src, refIframe }: { d: Perangkat; skala: number; label?: string; nama: string; src: string; refIframe?: React.Ref<HTMLIFrameElement> }) {
   const bz = BZ[d.jenis], atas = ATAS[d.jenis];
   const lw = Math.round(d.w * skala), lh = Math.round(d.h * skala);
@@ -83,6 +95,7 @@ function Bingkai({ d, skala, label, nama, src, refIframe }: { d: Perangkat; skal
         <div className="absolute overflow-hidden bg-white" style={{ left: bz, top: bz + atas, width: lw, height: lh, borderRadius: Math.max(0, radius - bz) }}>
           <iframe
             ref={refIframe} name={nama} title={label ?? "Pratinjau halaman"} src={src}
+            onLoad={(e) => { if (d.jenis === "ponsel" || d.jenis === "tablet") sembunyikanGulir(e.currentTarget); }}
             style={{ position: "absolute", left: 0, top: 0, width: d.w, height: d.h, maxWidth: "none", border: 0, background: "#fff", transform: `scale(${skala})`, transformOrigin: "0 0" }}
           />
         </div>

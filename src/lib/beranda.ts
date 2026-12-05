@@ -1,6 +1,7 @@
 // PAKET-51: pengaturan susunan beranda dari CMS (Artikel Pilihan, Artikel Terbaru, Video Pilihan).
 // Nilai yang tidak sah dibersihkan; bila belum pernah disimpan, tampilan sama seperti sebelumnya.
 import { getSetting } from "./pengaturan";
+import { TEKS_DEFAULT, TEKS_KELOMPOK, type TeksKey } from "./teks-data";
 
 // PAKET-54: seluruh bagian beranda bisa diatur dari CMS: urutan, tampil/sembunyi, teks judul dan tombol, serta isi hero.
 export const BAGIAN = ["hero", "pilihan", "terbaru", "informasi", "agenda", "video"] as const;
@@ -10,22 +11,8 @@ export const BAGIAN_LABEL: Record<Bagian, string> = {
   informasi: "Informasi", agenda: "Agenda Kegiatan", video: "Video",
 };
 
-// teks bawaan; yang dikosongkan di CMS memakai teks ini
-export const TEKS_DEFAULT = {
-  pilihanJudul: "\u2605 Artikel Pilihan", pilihanBaca: "Baca Selengkapnya \u2192", pilihanLihat: "Lihat Lainnya", pilihanSembunyi: "Sembunyikan",
-  terbaruJudul: "Artikel Terbaru", terbaruLainnyaJudul: "Artikel Terbaru Lainnya", terbaruTombol: "Artikel Lainnya \u2192",
-  informasiPilihanJudul: "Informasi Pilihan", informasiTerbaruJudul: "Informasi Terbaru", informasiTombol: "Informasi Lainnya \u2192",
-  agendaJudul: "Agenda Kegiatan", agendaTombol: "Agenda Kegiatan Lainnya \u2192",
-  videoPilihanJudul: "Video Pilihan", videoLainnyaJudul: "Video Lainnya", videoTombol: "Video Lainnya \u2192",
-} as const;
-export type TeksKey = keyof typeof TEKS_DEFAULT;
-export const TEKS_KELOMPOK: { judul: string; kunci: { k: TeksKey; label: string }[] }[] = [
-  { judul: "Artikel Pilihan", kunci: [{ k: "pilihanJudul", label: "Judul bagian" }, { k: "pilihanBaca", label: "Tombol pada sorotan" }, { k: "pilihanLihat", label: "Tombol daftar kanan (buka)" }, { k: "pilihanSembunyi", label: "Tombol daftar kanan (tutup)" }] },
-  { judul: "Artikel Terbaru", kunci: [{ k: "terbaruJudul", label: "Judul baris atas" }, { k: "terbaruLainnyaJudul", label: "Judul baris di bawahnya" }, { k: "terbaruTombol", label: "Tombol ke semua artikel" }] },
-  { judul: "Informasi", kunci: [{ k: "informasiPilihanJudul", label: "Judul Informasi Pilihan" }, { k: "informasiTerbaruJudul", label: "Judul Informasi Terbaru" }, { k: "informasiTombol", label: "Tombol ke semua informasi" }] },
-  { judul: "Agenda Kegiatan", kunci: [{ k: "agendaJudul", label: "Judul bagian" }, { k: "agendaTombol", label: "Tombol ke semua agenda" }] },
-  { judul: "Video", kunci: [{ k: "videoPilihanJudul", label: "Judul Video Pilihan" }, { k: "videoLainnyaJudul", label: "Judul baris video kecil" }, { k: "videoTombol", label: "Tombol ke semua video" }] },
-];
+export { TEKS_DEFAULT, TEKS_KELOMPOK };
+export type { TeksKey };
 
 export type Beranda = {
   heroPilihan: number[]; // id artikel hero, berurutan; kosong = otomatis (bertanda pilihan, lalu terbaru)

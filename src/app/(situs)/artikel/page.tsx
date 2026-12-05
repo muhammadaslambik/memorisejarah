@@ -18,7 +18,7 @@ export default async function SemuaArtikel({ searchParams }: { searchParams: Pro
   ]);
   return (
     <DaftarArtikel
-      judul={th.judul} deskripsi={th.deskripsi}
+      judul={th.judul} deskripsi={th.deskripsi} kunciTeks="halaman.artikel"
       rows={rows.slice(0, PER_PAGE)} cats={cats} page={page} hasNext={rows.length > PER_PAGE} basePath="/artikel"
     />
   );

@@ -1,16 +1,8 @@
 // PAKET-55: judul dan keterangan halaman daftar (Gambar, Video, Agenda, dan seterusnya) bisa diubah dari CMS (menu Teks Halaman).
 import { getSetting } from "./pengaturan";
+import { HALAMAN_TEKS } from "./teks-data";
 
-export const HALAMAN_TEKS = [
-  { id: "artikel", label: "Artikel (semua artikel)", judul: "Semua Artikel", deskripsi: "Kisah, tokoh, dan peristiwa yang membentuk hari ini." },
-  { id: "gambar", label: "Gambar", judul: "Gambar", deskripsi: "Foto, lukisan, dan arsip visual dari perjalanan sejarah." },
-  { id: "video", label: "Video", judul: "Video", deskripsi: "Diskusi, dokumenter, dan kisah sejarah dalam bentuk video." },
-  { id: "agenda", label: "Agenda Kegiatan", judul: "Agenda Kegiatan", deskripsi: "Program diskusi, podcast, penelitian lapangan, dan film dokumenter dari Memori Sejarah." },
-  { id: "informasi", label: "Informasi", judul: "Informasi", deskripsi: "Kumpulan informasi terkait kegiatan Memori Sejarah." },
-  { id: "pustaka", label: "Pustaka", judul: "Pustaka", deskripsi: "Karya sejarah memerlukan referensi yang akurat dan dapat dipertanggungjawabkan. Berikut koleksi sumber yang kami kumpulkan." },
-  { id: "redaksi", label: "Susunan Redaksi", judul: "Susunan Redaksi", deskripsi: "Klik nama untuk melihat profil anggota." },
-  { id: "cari", label: "Pencarian", judul: "Pencarian", deskripsi: "" },
-] as const;
+export { HALAMAN_TEKS };
 export type IdHalaman = (typeof HALAMAN_TEKS)[number]["id"];
 export type TeksHalaman = Partial<Record<IdHalaman, { judul?: string; deskripsi?: string }>>;
 

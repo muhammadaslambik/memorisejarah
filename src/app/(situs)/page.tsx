@@ -20,6 +20,7 @@ import { VideoCard } from "@/components/content/VideoCard";
 import { KaruselKartu } from "@/components/home/KaruselKartu";
 import { VideoCardPutar } from "@/components/content/VideoCardPutar";
 import { GrupPemutarInfo } from "@/components/home/PemutarKartu";
+import { tanggalHari } from "@/lib/tanggal-hari";
 import { PilihanSamping } from "@/components/home/PilihanSamping";
 import { getBeranda, teksBeranda } from "@/lib/beranda";
 
@@ -94,7 +95,7 @@ export default async function Home() {
     ),
     pilihan: (
       <section data-bagian="Artikel Pilihan" data-edit="/admin/beranda#pilihan" className={`${wadah} pt-8 sm:pt-14`}>
-        <SectionTitle>{T("pilihanJudul")}</SectionTitle>
+        <SectionTitle teks="beranda.pilihanJudul">{T("pilihanJudul")}</SectionTitle>
         <div className="mt-6 grid gap-3 sm:gap-6 lg:grid-cols-[1.4fr_1fr]">
           <Link href={`/artikel/${utama.slug}`} className="group grid overflow-hidden rounded-xl border border-ms-line bg-ms-surface md:grid-cols-2">
             <div className="relative min-h-60 bg-ms-bg">
@@ -104,7 +105,7 @@ export default async function Home() {
               {kat(utama.categoryId) && <span className={`${badge} self-start`}>{kat(utama.categoryId)}</span>}
               <h3 className="mt-4 font-serif text-xl sm:text-2xl font-bold leading-snug group-hover:text-ms-gold">{utama.title}</h3>
               <p className="mt-3 line-clamp-4 text-sm text-ms-cream/70">{utama.excerpt}</p>
-              <span className="mt-5 inline-flex items-center gap-2 self-start rounded-full bg-ms-cream px-5 py-2.5 text-sm font-semibold text-ms-bg">
+              <span data-teks="beranda.pilihanBaca" className="mt-5 inline-flex items-center gap-2 self-start rounded-full bg-ms-cream px-5 py-2.5 text-sm font-semibold text-ms-bg">
                 {T("pilihanBaca")}
               </span>
             </div>
@@ -118,7 +119,7 @@ export default async function Home() {
     ),
     terbaru: (
       <section data-bagian="Artikel Terbaru" data-edit="/admin/beranda#terbaru" className={`${wadah} pt-8 sm:pt-14`}>
-        <SectionTitle>{T("terbaruJudul")}</SectionTitle>
+        <SectionTitle teks="beranda.terbaruJudul">{T("terbaruJudul")}</SectionTitle>
         <div className="mt-6">
           <KaruselKartu tampil={cfg.terbaruTampil}>
             {baris1.map((p) => <PostCard key={p.id} p={p} kategori={kat(p.categoryId)} lebar={cfg.terbaruTampil === 1} />)}
@@ -126,7 +127,7 @@ export default async function Home() {
         </div>
         {baris2.length > 0 && (
           <>
-            <div className="mt-8 sm:mt-12"><SectionTitle>{T("terbaruLainnyaJudul")}</SectionTitle></div>
+            <div className="mt-8 sm:mt-12"><SectionTitle teks="beranda.terbaruLainnyaJudul">{T("terbaruLainnyaJudul")}</SectionTitle></div>
             <div className={grid5}>{baris2.map((p) => <PostCardMini key={p.id} p={p} kategori={kat(p.categoryId)} />)}</div>
           </>
         )}
@@ -134,27 +135,27 @@ export default async function Home() {
           <div className={grid5}>{baris3.map((p) => <PostCardMini key={p.id} p={p} kategori={kat(p.categoryId)} />)}</div>
         )}
         <div className="hp-pad mt-8 flex justify-end">
-          <Link href="/artikel" className={tombol}>{T("terbaruTombol")}</Link>
+          <Link href="/artikel" className={tombol} data-teks="beranda.terbaruTombol">{T("terbaruTombol")}</Link>
         </div>
       </section>
     ),
     informasi: (
       <section data-bagian="Informasi" data-edit="/admin/informasi" className={`${wadah} pt-8 sm:pt-14`}>
-        <SectionTitle>{T("informasiPilihanJudul")}</SectionTitle>
+        <SectionTitle teks="beranda.informasiPilihanJudul">{T("informasiPilihanJudul")}</SectionTitle>
         <InformasiBlok />
-        <div className="mt-8 sm:mt-12"><SectionTitle>{T("informasiTerbaruJudul")}</SectionTitle></div>
+        <div className="mt-8 sm:mt-12"><SectionTitle teks="beranda.informasiTerbaruJudul">{T("informasiTerbaruJudul")}</SectionTitle></div>
         <InformasiTerbaru mode="jalur" />
         <div className="hp-pad mt-8 flex justify-end">
-          <Link href="/informasi" className={tombol}>{T("informasiTombol")}</Link>
+          <Link href="/informasi" className={tombol} data-teks="beranda.informasiTombol">{T("informasiTombol")}</Link>
         </div>
       </section>
     ),
     agenda: (
       <section data-bagian="Agenda Kegiatan" data-edit="/admin/agenda" className={`${wadah} pt-8 sm:pt-14`}>
-        <SectionTitle>{T("agendaJudul")}</SectionTitle>
+        <SectionTitle teks="beranda.agendaJudul">{T("agendaJudul")}</SectionTitle>
         <AgendaKartu />
         <div className="hp-pad mt-8 flex justify-end">
-          <Link href="/agenda" className={tombol}>{T("agendaTombol")}</Link>
+          <Link href="/agenda" className={tombol} data-teks="beranda.agendaTombol">{T("agendaTombol")}</Link>
         </div>
       </section>
     ),
@@ -163,13 +164,13 @@ export default async function Home() {
         <section data-bagian="Video" data-edit="/admin/beranda#video" className={`${wadah} pt-8 sm:pt-14`}>
           {/* PAKET-54: hanya saat 1 video terlihat, tombol judul melekat (garisnya ikut menggulir); 2 video atau lebih: judul menggulir biasa */}
           <div className="relative">
-          {cfg.videoTampil === 1 ? <JudulMelekat>{T("videoPilihanJudul")}</JudulMelekat> : <SectionTitle>{T("videoPilihanJudul")}</SectionTitle>}
+          {cfg.videoTampil === 1 ? <JudulMelekat teks="beranda.videoPilihanJudul">{T("videoPilihanJudul")}</JudulMelekat> : <SectionTitle teks="beranda.videoPilihanJudul">{T("videoPilihanJudul")}</SectionTitle>}
           {/* PAKET-52: 1 video terlihat = diputar langsung di beranda dan dirapatkan ke garis judul di layar lebar */}
           <div className={cfg.videoTampil === 1 ? "mt-3 xl:-mt-2.5" : "mt-6"}>
             {cfg.videoTampil === 1 ? (
               <GrupPemutarInfo>
                 <KaruselKartu tampil={1} batasLebar>
-                  {vidAtas.map((v) => <VideoCardPutar key={v.id} slug={v.slug} title={v.title} youtubeId={v.youtubeId} tanggalTeks={tanggal(v.publishedAt)} />)}
+                  {vidAtas.map((v) => <VideoCardPutar key={v.id} slug={v.slug} title={v.title} youtubeId={v.youtubeId} tanggalTeks={tanggalHari(v.publishedAt)} />)}
                 </KaruselKartu>
               </GrupPemutarInfo>
             ) : (
@@ -181,12 +182,12 @@ export default async function Home() {
           </div>
           {vidStrip.length > 0 && (
             <>
-              <div className="mt-8 sm:mt-12"><SectionTitle>{T("videoLainnyaJudul")}</SectionTitle></div>
+              <div className="mt-8 sm:mt-12"><SectionTitle teks="beranda.videoLainnyaJudul">{T("videoLainnyaJudul")}</SectionTitle></div>
               <div className="mt-6"><VideoStrip items={vidStrip.map((v) => ({ slug: v.slug, title: v.title, youtubeId: v.youtubeId }))} /></div>
             </>
           )}
           <div className="hp-pad mt-8 flex justify-end">
-            <Link href="/video" className={tombol}>{T("videoTombol")}</Link>
+            <Link href="/video" className={tombol} data-teks="beranda.videoTombol">{T("videoTombol")}</Link>
           </div>
         </section>
       ) : null

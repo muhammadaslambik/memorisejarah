@@ -32,8 +32,8 @@ export default async function Redaksi() {
   return (
     <div className="-mb-16 min-h-[70vh] bg-ms-bg pb-24 text-ms-cream">
       <section className="hp-mepet mx-auto max-w-[90rem] px-1 pt-12 sm:px-6 md:px-10 lg:px-16">
-        <h1 data-edit="/admin/halaman#redaksi" className="font-serif text-2xl sm:text-4xl font-bold md:text-5xl">{th.judul}</h1>
-        <p data-edit="/admin/halaman#redaksi" className="mt-3 text-ms-cream/70">{th.deskripsi}</p>
+        <h1 data-teks="halaman.redaksi.judul" className="font-serif text-2xl sm:text-4xl font-bold md:text-5xl">{th.judul}</h1>
+        <p data-teks="halaman.redaksi.deskripsi" className="mt-3 text-ms-cream/70">{th.deskripsi}</p>
         {anggota.length === 0 && <p className="mt-8 text-ms-cream/60">Susunan redaksi belum diatur.</p>}
 
         {pemimpin.map((a) => (

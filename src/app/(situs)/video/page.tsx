@@ -22,8 +22,8 @@ export default async function Video({ searchParams }: { searchParams: Promise<{ 
   return (
     <div className="-mb-16 min-h-[70vh] bg-ms-bg pb-24 text-ms-cream">
       <section className="hp-mepet mx-auto max-w-[90rem] px-1 pt-12 sm:px-6 md:px-10 lg:px-16">
-        <h1 data-edit="/admin/halaman#video" className="font-serif text-2xl sm:text-4xl font-bold md:text-5xl">{th.judul}</h1>
-        <p data-edit="/admin/halaman#video" className="mt-3 max-w-2xl text-ms-cream/70">{th.deskripsi}</p>
+        <h1 data-teks="halaman.video.judul" className="font-serif text-2xl sm:text-4xl font-bold md:text-5xl">{th.judul}</h1>
+        <p data-teks="halaman.video.deskripsi" className="mt-3 max-w-2xl text-ms-cream/70">{th.deskripsi}</p>
         {tampil.length > 0 ? (
           <div className="mt-5 grid grid-cols-2 sm:mt-8 sm:items-start gap-1.5 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
             {tampil.map((v) => <VideoCard key={v.id} v={v} />)}

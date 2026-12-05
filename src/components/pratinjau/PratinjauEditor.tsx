@@ -1,35 +1,45 @@
-// PAKET-55: Pratinjau & Editor. Halaman situs tampil di kanvas (ukuran perangkat bisa dipilih); pada mode Edit,
-// mengklik sebuah bagian membuka penyunting CMS yang sesuai di panel kanan. Setelah menyimpan, kanvas dimuat ulang otomatis.
+// PAKET-55/56: Pratinjau & Editor seperti CMS portfolio.
+// Mode Edit: halaman tampil di kanvas; klik teks untuk mengetik langsung, klik kartu/tombol untuk membuka penyunting di panel kanan;
+//            perubahan teks disimpan dengan tombol Simpan. Mode Tinjau: lihat halaman di bingkai Desktop, Tablet, Ponsel, atau Semua sekaligus.
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { simpanTeks } from "@/lib/pratinjau-actions";
+import { TEKS_DEFAULT, HALAMAN_TEKS, TEKS_KELOMPOK } from "@/lib/teks-data";
 
-type Perangkat = { id: string; label: string; w: number; h: number };
+type Jenis = "penuh" | "desktop" | "tablet" | "ponsel";
+type Perangkat = { id: string; label: string; w: number; h: number; jenis: Jenis };
+const P = (id: string, label: string, w: number, h: number, jenis: Jenis): Perangkat => ({ id, label, w, h, jenis });
 const GRUP: { judul: string; item: Perangkat[] }[] = [
   { judul: "Desktop", item: [
-    { id: "penuh", label: "Responsif (penuh)", w: 0, h: 0 }, { id: "d1920", label: "Desktop 1920\u00D71080", w: 1920, h: 1080 },
-    { id: "d1440", label: "Desktop 1440\u00D7900", w: 1440, h: 900 }, { id: "l1280", label: "Laptop 1280\u00D7800", w: 1280, h: 800 },
-    { id: "l1024", label: "Laptop kecil 1024\u00D7768", w: 1024, h: 768 },
+    P("penuh", "Responsif (penuh)", 0, 0, "penuh"), P("d1920", "Desktop 1920\u00D71080", 1920, 1080, "desktop"), P("d1440", "Desktop 1440\u00D7900", 1440, 900, "desktop"),
+    P("l1280", "Laptop 1280\u00D7800", 1280, 800, "desktop"), P("l1024", "Laptop kecil 1024\u00D7768", 1024, 768, "desktop"),
   ] },
   { judul: "Tablet", item: [
-    { id: "ipp13", label: "iPad Pro 13\" (1032\u00D71376)", w: 1032, h: 1376 }, { id: "ipair", label: "iPad Air (820\u00D71180)", w: 820, h: 1180 },
-    { id: "ipmini", label: "iPad Mini (768\u00D71024)", w: 768, h: 1024 }, { id: "surf", label: "Surface Pro (912\u00D71368)", w: 912, h: 1368 },
+    P("ipp13", "iPad Pro 13\" (1032\u00D71376)", 1032, 1376, "tablet"), P("ipair", "iPad Air (820\u00D71180)", 820, 1180, "tablet"),
+    P("ipmini", "iPad Mini (768\u00D71024)", 768, 1024, "tablet"), P("surf", "Surface Pro (912\u00D71368)", 912, 1368, "tablet"),
   ] },
   { judul: "Ponsel", item: [
-    { id: "i16pm", label: "iPhone 16 Pro Max (440\u00D7956)", w: 440, h: 956 }, { id: "i16", label: "iPhone 16 (393\u00D7852)", w: 393, h: 852 },
-    { id: "ise", label: "iPhone SE (375\u00D7667)", w: 375, h: 667 }, { id: "px9", label: "Google Pixel 9 (412\u00D7915)", w: 412, h: 915 },
-    { id: "s24", label: "Samsung Galaxy S24 (360\u00D7780)", w: 360, h: 780 }, { id: "a55", label: "Samsung Galaxy A55 (480\u00D71040)", w: 480, h: 1040 },
-    { id: "fold", label: "Galaxy Z Fold, terlipat (344\u00D7882)", w: 344, h: 882 }, { id: "kecil", label: "Android kecil (320\u00D7568)", w: 320, h: 568 },
+    P("i16pm", "iPhone 16 Pro Max (440\u00D7956)", 440, 956, "ponsel"), P("i16", "iPhone 16 (393\u00D7852)", 393, 852, "ponsel"),
+    P("ise", "iPhone SE (375\u00D7667)", 375, 667, "ponsel"), P("px9", "Google Pixel 9 (412\u00D7915)", 412, 915, "ponsel"),
+    P("s24", "Samsung Galaxy S24 (360\u00D7780)", 360, 780, "ponsel"), P("a55", "Samsung Galaxy A55 (480\u00D71040)", 480, 1040, "ponsel"),
+    P("fold", "Galaxy Z Fold, terlipat (344\u00D7882)", 344, 882, "ponsel"), P("kecil", "Android kecil (320\u00D7568)", 320, 568, "ponsel"),
   ] },
 ];
 const SEMUA = GRUP.flatMap((g) => g.item);
+const TINJAU: Record<"desktop" | "tablet" | "ponsel", Perangkat> = {
+  desktop: P("t-d", "Desktop \u00B7 1440\u00D7900", 1440, 900, "desktop"),
+  tablet: P("t-t", "Tablet \u00B7 820\u00D71180", 820, 1180, "tablet"),
+  ponsel: P("t-p", "Ponsel \u00B7 390\u00D7844", 390, 844, "ponsel"),
+};
+const BZ: Record<Jenis, number> = { penuh: 0, desktop: 1, tablet: 12, ponsel: 9 };
+const ATAS: Record<Jenis, number> = { penuh: 0, desktop: 24, tablet: 0, ponsel: 0 };
 
 const HALAMAN: [string, string][] = [
   ["/", "Beranda"], ["/artikel", "Artikel"], ["/gambar", "Gambar"], ["/video", "Video"], ["/pustaka", "Pustaka"],
   ["/agenda", "Agenda Kegiatan"], ["/informasi", "Informasi"], ["/tentang", "Tentang"], ["/tentang/redaksi", "Susunan Redaksi"],
   ["/cari", "Pencarian"], ["/privasi", "Kebijakan Privasi"],
 ];
-
 const PINTAS: [string, string][] = [
   ["/admin/beranda", "Susunan Beranda"], ["/admin/halaman", "Teks Halaman"], ["/admin/situs", "Pengaturan Situs"],
   ["/admin/artikel", "Artikel"], ["/admin/video", "Video"], ["/admin/gambar", "Gambar"], ["/admin/kategori", "Kategori"],
@@ -37,48 +47,121 @@ const PINTAS: [string, string][] = [
   ["/admin/redaksi", "Redaksi"], ["/admin/tentang", "Halaman Tentang"],
 ];
 
+const bawaanTeks = (k: string): string => {
+  const [a, b, c] = k.split(".");
+  if (a === "beranda") return (TEKS_DEFAULT as Record<string, string>)[b] ?? "";
+  if (a === "halaman") { const h = HALAMAN_TEKS.find((x) => x.id === b); return h ? (c === "judul" ? h.judul : h.deskripsi) : ""; }
+  return "";
+};
+const labelTeks = (k: string): string => {
+  const [a, b, c] = k.split(".");
+  if (a === "beranda") { for (const g of TEKS_KELOMPOK) { const f = g.kunci.find((x) => x.k === b); if (f) return `${g.judul} \u2014 ${f.label}`; } }
+  if (a === "halaman") { const h = HALAMAN_TEKS.find((x) => x.id === b); if (h) return `${h.label} \u2014 ${c === "judul" ? "Judul" : "Keterangan"}`; }
+  return k;
+};
+
 const tombol = "rounded-lg border border-white/15 px-3 py-1.5 text-sm text-[#f2e7d5] transition hover:border-[#d9a441] hover:text-[#d9a441]";
 const pilih = "rounded-lg border border-white/15 bg-[#241a10] px-2.5 py-1.5 text-sm text-[#f2e7d5] outline-none focus:border-[#d9a441]";
+const segmen = (aktif: boolean) => `px-3.5 py-1.5 text-sm ${aktif ? "bg-[#d9a441]/25 font-semibold text-[#d9a441]" : "text-[#cdbb9d] hover:text-[#f2e7d5]"}`;
+
+type Ukur = { w: number; h: number };
+
+function Bingkai({ d, skala, label, nama, src, refIframe }: { d: Perangkat; skala: number; label?: string; nama: string; src: string; refIframe?: React.Ref<HTMLIFrameElement> }) {
+  const bz = BZ[d.jenis], atas = ATAS[d.jenis];
+  const lw = Math.round(d.w * skala), lh = Math.round(d.h * skala);
+  const radius = d.jenis === "ponsel" ? 34 : d.jenis === "tablet" ? 26 : 9;
+  return (
+    <figure className="m-0 shrink-0">
+      {label && <figcaption className="mb-2 text-xs text-[#cdbb9d]">{label}</figcaption>}
+      <div className="relative shadow-2xl" style={{ width: lw + bz * 2, height: lh + bz * 2 + atas, borderRadius: radius, background: d.jenis === "desktop" ? "#2a2118" : "#141414", border: d.jenis === "desktop" ? "1px solid rgba(255,255,255,.14)" : "1px solid rgba(255,255,255,.08)", boxSizing: "border-box" }}>
+        {atas > 0 && (
+          <div className="absolute inset-x-0 top-0 flex items-center gap-1.5 px-2.5 text-[10px] text-[#a8957a]" style={{ height: atas }}>
+            <i className="h-2 w-2 rounded-full bg-[#ec6a5e]" /><i className="h-2 w-2 rounded-full bg-[#f4bf4f]" /><i className="h-2 w-2 rounded-full bg-[#61c554]" />
+            <span className="ml-2 truncate">memorisejarah.eu.org</span>
+          </div>
+        )}
+        <div className="absolute overflow-hidden bg-white" style={{ left: bz, top: bz + atas, width: lw, height: lh, borderRadius: Math.max(0, radius - bz) }}>
+          <iframe
+            ref={refIframe} name={nama} title={label ?? "Pratinjau halaman"} src={src}
+            style={{ position: "absolute", left: 0, top: 0, width: d.w, height: d.h, maxWidth: "none", border: 0, background: "#fff", transform: `scale(${skala})`, transformOrigin: "0 0" }}
+          />
+        </div>
+      </div>
+    </figure>
+  );
+}
 
 export function PratinjauEditor({ awal }: { awal: string }) {
   const [src, setSrc] = useState(awal);
   const [alamat, setAlamat] = useState(awal);
-  const [mode, setMode] = useState<"edit" | "lihat">("edit");
+  const [mode, setMode] = useState<"edit" | "tinjau">("edit");
   const [perangkat, setPerangkat] = useState("penuh");
   const [kustom, setKustom] = useState({ w: 1000, h: 700 });
+  const [putar, setPutar] = useState(false);
+  const [zoom, setZoom] = useState("fit");
+  const [seg, setSeg] = useState<"desktop" | "tablet" | "ponsel" | "semua">("semua");
   const [panel, setPanel] = useState<string | null>(null);
   const [panelKunci, setPanelKunci] = useState(0);
   const [tab, setTab] = useState<"isian" | "struktur">("isian");
   const [struktur, setStruktur] = useState<{ indeks: number; label: string }[]>([]);
-  const [ukuran, setUkuran] = useState({ w: 0, h: 0 });
+  const [ukuran, setUkuran] = useState<Ukur>({ w: 0, h: 0 });
+  const [ubahan, setUbahan] = useState<Record<string, string>>({});
+  const [asli, setAsli] = useState<Record<string, string>>({});
+  const [teksAktif, setTeksAktif] = useState<string | null>(null);
+  const [status, setStatus] = useState<"" | "menyimpan" | "tersimpan" | "gagal">("");
   const kanvas = useRef<HTMLIFrameElement>(null);
   const area = useRef<HTMLDivElement>(null);
   const modeRef = useRef(mode);
   const abaikan = useRef(0);
+  const ubahanRef = useRef(ubahan);
+  const asliRef = useRef(asli);
   modeRef.current = mode;
+  ubahanRef.current = ubahan;
+  asliRef.current = asli;
+  const jumlahUbahan = Object.keys(ubahan).length;
 
   const kirimKanvas = useCallback((d: Record<string, unknown>) => kanvas.current?.contentWindow?.postMessage({ pratinjau: true, ...d }, location.origin), []);
-  const muatUlang = useCallback(() => { try { kanvas.current?.contentWindow?.location.reload(); } catch { setSrc((s) => s); } }, []);
+  const muatUlang = useCallback(() => { try { kanvas.current?.contentWindow?.location.reload(); } catch { /* abaikan */ } }, []);
   const bukaPanel = useCallback((url: string) => {
     setTab("isian");
+    setTeksAktif(null);
     setPanel((lama) => {
-      if (lama === url) { setPanelKunci((k) => k + 1); abaikan.current = 1; return lama; }
       abaikan.current = 1;
+      if (lama === url) { setPanelKunci((k) => k + 1); return lama; }
       return url;
     });
   }, []);
+
+  const ubahTeks = useCallback((kunci: string, nilai: string, gema: boolean) => {
+    setUbahan((u) => {
+      const baru = { ...u };
+      const dasar = asliRef.current[kunci];
+      if (dasar !== undefined && nilai === dasar) delete baru[kunci]; else baru[kunci] = nilai;
+      return baru;
+    });
+    setStatus("");
+    if (gema) kirimKanvas({ type: "setTeks", key: kunci, value: nilai });
+  }, [kirimKanvas]);
 
   // pesan dari jembatan di dalam kanvas
   useEffect(() => {
     const tangani = async (e: MessageEvent) => {
       if (e.origin !== location.origin || e.source !== kanvas.current?.contentWindow || !e.data?.pratinjau) return;
-      const d = e.data as { type: string; path?: string; edit?: string; bagian?: { indeks: number; label: string }[] };
+      const d = e.data as { type: string; path?: string; edit?: string; key?: string; value?: string; bagian?: { indeks: number; label: string }[] };
       if (d.type === "halaman") {
         setAlamat(d.path ?? "/");
         setStruktur([]);
         kirimKanvas({ type: "mode", edit: modeRef.current === "edit" });
+        for (const [k, v] of Object.entries(ubahanRef.current)) kirimKanvas({ type: "setTeks", key: k, value: v }); // terapkan lagi perubahan yang belum disimpan
       } else if (d.type === "struktur") {
         setStruktur(d.bagian ?? []);
+      } else if (d.type === "teks" && d.key) {
+        const k = d.key;
+        setAsli((a) => (k in a ? a : { ...a, [k]: d.value ?? "" }));
+        setTeksAktif(k);
+        setTab("isian");
+      } else if (d.type === "teks-ubah" && d.key) {
+        ubahTeks(d.key, d.value ?? "", false);
       } else if (d.type === "edit") {
         if (d.edit) return bukaPanel(d.edit);
         try {
@@ -90,11 +173,10 @@ export function PratinjauEditor({ awal }: { awal: string }) {
     };
     window.addEventListener("message", tangani);
     return () => window.removeEventListener("message", tangani);
-  }, [bukaPanel, kirimKanvas]);
+  }, [bukaPanel, kirimKanvas, ubahTeks]);
 
   useEffect(() => { kirimKanvas({ type: "mode", edit: mode === "edit" }); }, [mode, kirimKanvas]);
 
-  // ukur area kanvas untuk menskalakan ukuran perangkat
   useEffect(() => {
     const el = area.current;
     if (!el) return;
@@ -103,16 +185,49 @@ export function PratinjauEditor({ awal }: { awal: string }) {
     return () => ro.disconnect();
   }, []);
 
+  // peringatan bila menutup halaman saat masih ada perubahan yang belum disimpan
+  useEffect(() => {
+    if (jumlahUbahan === 0) return;
+    const f = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", f);
+    return () => window.removeEventListener("beforeunload", f);
+  }, [jumlahUbahan]);
+
+  const simpan = async () => {
+    if (jumlahUbahan === 0) return;
+    setStatus("menyimpan");
+    try {
+      await simpanTeks(ubahan);
+      setAsli((a) => ({ ...a, ...ubahan }));
+      setUbahan({});
+      setStatus("tersimpan");
+      muatUlang();
+    } catch { setStatus("gagal"); }
+  };
+
   const lompat = (p: string) => {
     const bersih = p.trim().startsWith("/") ? p.trim() : `/${p.trim()}`;
     if (bersih === src) muatUlang(); else setSrc(bersih);
     setAlamat(bersih);
   };
 
-  const dev = perangkat === "kustom" ? { id: "kustom", label: "", w: kustom.w, h: kustom.h } : SEMUA.find((p) => p.id === perangkat) ?? SEMUA[0];
-  const penuh = dev.w === 0;
-  const skala = penuh || !ukuran.w ? 1 : Math.min(1, (ukuran.w - 32) / dev.w, (ukuran.h - 32) / dev.h);
+  // ---------- ukuran kanvas ----------
+  const edit = mode === "edit";
+  const devEdit: Perangkat = perangkat === "kustom" ? P("kustom", "", kustom.w, kustom.h, "desktop") : SEMUA.find((p) => p.id === perangkat) ?? SEMUA[0];
+  const tukar = (d: Perangkat): Perangkat => (putar && d.jenis !== "penuh" ? { ...d, w: d.h, h: d.w } : d);
+  const daftar: Perangkat[] = edit ? [tukar(devEdit)] : seg === "semua" ? [TINJAU.desktop, TINJAU.tablet, TINJAU.ponsel] : [tukar(TINJAU[seg])];
+  const penuh = edit && daftar[0].jenis === "penuh";
+  const aw = ukuran.w, ah = ukuran.h;
+  const sumW = daftar.reduce((a, d) => a + d.w, 0);
+  const sumBz = daftar.reduce((a, d) => a + BZ[d.jenis] * 2, 0);
+  const gaps = 24 * (daftar.length - 1);
+  const maksH = Math.max(...daftar.map((d) => d.h + BZ[d.jenis] * 2 + ATAS[d.jenis]));
+  const fit = penuh || !aw ? 1 : Math.max(0.1, Math.min(1, (aw - 48 - sumBz - gaps) / (sumW || 1), (ah - 90) / (maksH || 1)));
+  const skala = zoom === "fit" ? fit : Number(zoom) / 100;
   const alamatDikenal = HALAMAN.some(([h]) => h === alamat);
+  const nama = edit ? "pratinjau-kanvas" : "pratinjau-tinjau";
+
+  const barisStatus = status === "menyimpan" ? "Menyimpan..." : status === "gagal" ? "Gagal menyimpan" : jumlahUbahan > 0 ? `${jumlahUbahan} perubahan belum disimpan` : "Semua tersimpan";
 
   return (
     <div className="fixed inset-0 z-[70] flex flex-col bg-[#15100b] text-[#f2e7d5]" style={{ fontFamily: "var(--font-cms), system-ui, sans-serif" }}>
@@ -123,89 +238,134 @@ export function PratinjauEditor({ awal }: { awal: string }) {
           {HALAMAN.map(([h, n]) => <option key={h} value={h}>{n}</option>)}
           <option value="__lain">Halaman lain</option>
         </select>
-        <input
-          value={alamat} onChange={(e) => setAlamat(e.target.value)} aria-label="Alamat halaman" spellCheck={false}
-          onKeyDown={(e) => { if (e.key === "Enter") lompat(alamat); }}
-          className={`${pilih} hidden w-56 md:block`}
-        />
+        <input value={alamat} onChange={(e) => setAlamat(e.target.value)} aria-label="Alamat halaman" spellCheck={false}
+          onKeyDown={(e) => { if (e.key === "Enter") lompat(alamat); }} className={`${pilih} hidden w-52 xl:block`} />
         <div className="flex overflow-hidden rounded-lg border border-white/15" role="group" aria-label="Mode">
-          {(["edit", "lihat"] as const).map((m) => (
-            <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m}
-              className={`px-3 py-1.5 text-sm ${mode === m ? "bg-[#d9a441] font-semibold text-[#1b1108]" : "text-[#f2e7d5] hover:text-[#d9a441]"}`}>
-              {m === "edit" ? "Edit" : "Lihat"}
-            </button>
-          ))}
+          <button type="button" onClick={() => setMode("edit")} aria-pressed={edit} className={segmen(edit)}>Edit</button>
+          <button type="button" onClick={() => setMode("tinjau")} aria-pressed={!edit} className={segmen(!edit)}>Tinjau</button>
         </div>
-        <select aria-label="Ukuran perangkat" value={perangkat} onChange={(e) => setPerangkat(e.target.value)} className={pilih}>
-          {GRUP.map((g) => <optgroup key={g.judul} label={g.judul}>{g.item.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</optgroup>)}
-          <option value="kustom">Ukuran kustom...</option>
-        </select>
-        {perangkat === "kustom" && (
-          <span className="flex items-center gap-1 text-sm">
-            <input type="number" min={240} max={3000} value={kustom.w} onChange={(e) => setKustom({ ...kustom, w: Math.max(240, Number(e.target.value) || 240) })} className={`${pilih} w-20`} aria-label="Lebar" />
-            &times;
-            <input type="number" min={240} max={3000} value={kustom.h} onChange={(e) => setKustom({ ...kustom, h: Math.max(240, Number(e.target.value) || 240) })} className={`${pilih} w-20`} aria-label="Tinggi" />
-          </span>
-        )}
-        <span className="ml-auto flex items-center gap-2">
+        <span className="ml-auto flex flex-wrap items-center gap-2">
           <button type="button" onClick={muatUlang} className={tombol}>&#8635; Muat ulang</button>
           <Link href={alamat.split("?")[0] || "/"} className={tombol}>Situs</Link>
+          <span className={`text-xs ${jumlahUbahan > 0 || status === "gagal" ? "text-[#f4bf4f]" : "text-[#a8957a]"}`}>{barisStatus}</span>
+          <button type="button" onClick={simpan} disabled={jumlahUbahan === 0 || status === "menyimpan"}
+            className={`rounded-lg px-5 py-1.5 text-sm font-semibold transition ${jumlahUbahan > 0 ? "bg-[#d9a441] text-[#1b1108] hover:brightness-110" : "cursor-not-allowed bg-[#d9a441]/25 text-[#1b1108]/60"}`}>
+            Simpan
+          </button>
         </span>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2 border-b border-white/10 bg-[#1b130c] px-3 py-2">
+        {edit ? (
+          <>
+            <select aria-label="Ukuran perangkat" value={perangkat} onChange={(e) => setPerangkat(e.target.value)} className={`${pilih} max-w-[16rem]`}>
+              {GRUP.map((g) => <optgroup key={g.judul} label={g.judul}>{g.item.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</optgroup>)}
+              <option value="kustom">Ukuran kustom...</option>
+            </select>
+            {!penuh && (
+              <>
+                <input type="number" min={240} max={3000} value={putar ? devEdit.h : devEdit.w} aria-label="Lebar" className={`${pilih} w-20`}
+                  onChange={(e) => { const n = Math.max(240, Number(e.target.value) || 240); setKustom(putar ? { w: devEdit.w, h: n } : { w: n, h: devEdit.h }); setPerangkat("kustom"); }} />
+                &times;
+                <input type="number" min={240} max={3000} value={putar ? devEdit.w : devEdit.h} aria-label="Tinggi" className={`${pilih} w-20`}
+                  onChange={(e) => { const n = Math.max(240, Number(e.target.value) || 240); setKustom(putar ? { w: n, h: devEdit.h } : { w: devEdit.w, h: n }); setPerangkat("kustom"); }} />
+                <button type="button" onClick={() => setPutar(!putar)} className={tombol}>&#10227; Putar</button>
+                <select aria-label="Perbesaran" value={zoom} onChange={(e) => setZoom(e.target.value)} className={pilih}>
+                  <option value="fit">Fit ({Math.round(fit * 100)}%)</option>
+                  {[25, 50, 75, 100].map((z) => <option key={z} value={z}>{z}%</option>)}
+                </select>
+              </>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="flex overflow-hidden rounded-lg border border-white/15" role="group" aria-label="Perangkat">
+              {(["desktop", "tablet", "ponsel", "semua"] as const).map((s) => (
+                <button key={s} type="button" onClick={() => setSeg(s)} aria-pressed={seg === s} className={segmen(seg === s)}>{s === "semua" ? "Semua" : s[0].toUpperCase() + s.slice(1)}</button>
+              ))}
+            </div>
+            {seg !== "semua" && seg !== "desktop" && <button type="button" onClick={() => setPutar(!putar)} className={tombol}>&#10227; Putar</button>}
+            <select aria-label="Perbesaran" value={zoom} onChange={(e) => setZoom(e.target.value)} className={pilih}>
+              <option value="fit">Fit ({Math.round(fit * 100)}%)</option>
+              {[25, 50, 75, 100].map((z) => <option key={z} value={z}>{z}%</option>)}
+            </select>
+            <span className="text-sm text-[#cdbb9d]">Situs bisa diklik di sini (menu, tombol, tautan).</span>
+          </>
+        )}
+      </div>
+
       <div className="relative flex min-h-0 flex-1">
-        <div ref={area} className="min-w-0 flex-1 overflow-auto bg-[#0f0b07] p-4 max-lg:p-2">
-          <div className={penuh ? "h-full w-full" : "mx-auto"} style={penuh ? undefined : { width: dev.w * skala, height: dev.h * skala }}>
-            <iframe
-              ref={kanvas} name="pratinjau-kanvas" title="Pratinjau halaman" src={src}
-              className="block rounded-md border border-white/10 bg-white"
-              style={penuh ? { width: "100%", height: "100%" } : { width: dev.w, height: dev.h, transform: `scale(${skala})`, transformOrigin: "top left" }}
-            />
-          </div>
+        <div ref={area} className={`min-w-0 flex-1 overflow-auto bg-[#0f0b07] ${penuh ? "" : "p-6 max-lg:p-3"}`}
+          style={penuh ? undefined : { backgroundImage: "radial-gradient(rgba(255,255,255,.06) 1px, transparent 1px)", backgroundSize: "18px 18px" }}>
+          {penuh ? (
+            <iframe ref={kanvas} name={nama} title="Pratinjau halaman" src={src} className="block h-full w-full border-0 bg-white" style={{ maxWidth: "none" }} />
+          ) : (
+            <div className={`flex items-start gap-6 ${daftar.length > 1 ? "justify-start xl:justify-center" : "justify-center"}`} style={{ minWidth: "min-content" }}>
+              {daftar.map((d) => (
+                <Bingkai key={d.id + (putar ? "r" : "")} d={d} skala={skala} nama={nama} src={src}
+                  label={edit ? undefined : d.label.replace(/\d+\u00D7\d+/, `${d.w}\u00D7${d.h}`)} refIframe={daftar.length === 1 || d.jenis === "desktop" ? kanvas : undefined} />
+              ))}
+            </div>
+          )}
         </div>
 
-        <aside className="flex w-[26rem] max-w-[46vw] shrink-0 flex-col border-l border-white/10 bg-[#1b130c] max-lg:absolute max-lg:inset-x-0 max-lg:bottom-0 max-lg:h-[62%] max-lg:w-full max-lg:max-w-none max-lg:border-l-0 max-lg:border-t">
-          <div className="flex items-center border-b border-white/10">
-            {(["isian", "struktur"] as const).map((t) => (
-              <button key={t} type="button" onClick={() => setTab(t)}
-                className={`flex-1 px-3 py-2.5 text-sm font-semibold ${tab === t ? "border-b-2 border-[#d9a441] text-[#d9a441]" : "text-[#cdbb9d] hover:text-[#f2e7d5]"}`}>
-                {t === "isian" ? "Isian" : "Struktur"}
-              </button>
-            ))}
-            {panel && tab === "isian" && <button type="button" onClick={() => setPanel(null)} aria-label="Tutup penyunting" className="px-3 text-lg text-[#cdbb9d] hover:text-[#f2e7d5]">&times;</button>}
-          </div>
+        {edit && (
+          <aside className="flex w-[26rem] max-w-[46vw] shrink-0 flex-col border-l border-white/10 bg-[#1b130c] max-lg:absolute max-lg:inset-x-0 max-lg:bottom-0 max-lg:h-[62%] max-lg:w-full max-lg:max-w-none max-lg:border-l-0 max-lg:border-t">
+            <div className="flex items-center border-b border-white/10">
+              {(["isian", "struktur"] as const).map((t) => (
+                <button key={t} type="button" onClick={() => setTab(t)}
+                  className={`flex-1 px-3 py-2.5 text-sm font-semibold ${tab === t ? "border-b-2 border-[#d9a441] text-[#d9a441]" : "text-[#cdbb9d] hover:text-[#f2e7d5]"}`}>
+                  {t === "isian" ? "Isian" : "Struktur"}
+                </button>
+              ))}
+              {tab === "isian" && (panel || teksAktif) && <button type="button" onClick={() => { setPanel(null); setTeksAktif(null); }} aria-label="Tutup penyunting" className="px-3 text-lg text-[#cdbb9d] hover:text-[#f2e7d5]">&times;</button>}
+            </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            {tab === "isian" ? (
-              panel ? (
-                <iframe
-                  key={panelKunci} name="pratinjau-panel" title="Penyunting" src={panel} className="h-full w-full border-0"
-                  onLoad={() => { if (abaikan.current > 0) abaikan.current--; else muatUlang(); }}
-                />
-              ) : (
-                <div className="space-y-4 p-4 text-sm">
-                  <p className="text-[#cdbb9d]">{mode === "edit" ? "Klik bagian mana saja di halaman untuk mengedit isinya di sini." : "Beralih ke mode Edit, lalu klik bagian halaman untuk mengeditnya."}</p>
-                  <p className="font-semibold">Buka penyunting langsung</p>
-                  <div className="flex flex-wrap gap-2">
-                    {PINTAS.map(([h, n]) => <button key={h} type="button" onClick={() => bukaPanel(h)} className={tombol}>{n}</button>)}
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              {tab === "isian" ? (
+                teksAktif ? (
+                  <div className="m-3 space-y-3 rounded-xl border border-white/10 p-4 text-sm">
+                    <h3 className="font-serif text-lg">Teks</h3>
+                    <p className="text-xs text-[#a8957a]">{labelTeks(teksAktif)}</p>
+                    <textarea
+                      value={ubahan[teksAktif] ?? asli[teksAktif] ?? ""} rows={3}
+                      onChange={(e) => { const v = e.target.value.replace(/\n/g, " "); ubahTeks(teksAktif, v, true); }}
+                      className="w-full rounded-lg border border-white/15 bg-[#241a10] p-3 text-[#f2e7d5] outline-none focus:border-[#d9a441]" />
+                    <button type="button" onClick={() => ubahTeks(teksAktif, bawaanTeks(teksAktif), true)} className={tombol}>Kembalikan ke bawaan</button>
+                    <p className="text-xs text-[#a8957a]">Anda juga bisa mengetik langsung di halaman. Perubahan tersimpan setelah menekan <strong>Simpan</strong>.</p>
                   </div>
+                ) : panel ? (
+                  <iframe
+                    key={panelKunci} name="pratinjau-panel" title="Penyunting" src={panel} className="h-full w-full border-0"
+                    onLoad={() => { if (abaikan.current > 0) abaikan.current--; else if (Object.keys(ubahanRef.current).length === 0) muatUlang(); }}
+                  />
+                ) : (
+                  <div className="space-y-4 p-4 text-sm leading-relaxed text-[#cdbb9d]">
+                    <p><strong className="text-[#f2e7d5]">Klik teks</strong> di halaman untuk mengetik langsung. <strong className="text-[#f2e7d5]">Klik kartu artikel, video, gambar, atau bagian lain</strong> untuk membuka penyuntingnya di sini.</p>
+                    <p>Perubahan teks baru tersimpan setelah Anda menekan <strong className="text-[#f2e7d5]">Simpan</strong>. Penyunting lain (artikel, video, dan seterusnya) menyimpan sendiri.</p>
+                    <p><strong className="text-[#f2e7d5]">Alt + klik</strong> menjalankan tautan atau tombol seperti biasa saat mode Edit. Mode <strong className="text-[#f2e7d5]">Tinjau</strong> menampilkan halaman di bingkai Desktop, Tablet, dan Ponsel.</p>
+                    <p className="pt-1 font-semibold text-[#f2e7d5]">Buka penyunting langsung</p>
+                    <div className="flex flex-wrap gap-2">
+                      {PINTAS.map(([h, n]) => <button key={h} type="button" onClick={() => bukaPanel(h)} className={tombol}>{n}</button>)}
+                    </div>
+                  </div>
+                )
+              ) : (
+                <div className="p-3">
+                  <p className="px-1 pb-2 text-xs text-[#cdbb9d]">Lompat ke bagian halaman di kanvas.</p>
+                  {struktur.length === 0 && <p className="px-1 text-sm text-[#cdbb9d]">Memuat bagian halaman...</p>}
+                  <ul className="space-y-1.5">
+                    {struktur.map((b) => (
+                      <li key={b.indeks}>
+                        <button type="button" onClick={() => kirimKanvas({ type: "lompat", indeks: b.indeks })} className="w-full rounded-lg border border-white/10 px-3 py-2.5 text-left text-sm hover:border-[#d9a441] hover:text-[#d9a441]">{b.label}</button>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-              )
-            ) : (
-              <div className="p-3">
-                <p className="px-1 pb-2 text-xs text-[#cdbb9d]">Lompat ke bagian halaman di kanvas.</p>
-                {struktur.length === 0 && <p className="px-1 text-sm text-[#cdbb9d]">Memuat bagian halaman...</p>}
-                <ul className="space-y-1.5">
-                  {struktur.map((b) => (
-                    <li key={b.indeks}>
-                      <button type="button" onClick={() => kirimKanvas({ type: "lompat", indeks: b.indeks })} className="w-full rounded-lg border border-white/10 px-3 py-2.5 text-left text-sm hover:border-[#d9a441] hover:text-[#d9a441]">{b.label}</button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        </aside>
+              )}
+            </div>
+          </aside>
+        )}
       </div>
     </div>
   );

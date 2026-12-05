@@ -1,4 +1,5 @@
 // PAKET-1A: pencarian teks sederhana (ILIKE) pada judul, kutipan, dan isi artikel terbit.
+import { getTeksHalaman } from "@/lib/teks-halaman";
 import Link from "next/link";
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { db, posts, categories } from "@/db";
@@ -10,6 +11,7 @@ export const metadata = { title: "Pencarian" };
 const PER_PAGE = 15;
 
 export default async function Cari({ searchParams }: { searchParams: Promise<{ q?: string; page?: string }> }) {
+  const th = await getTeksHalaman("cari");
   const sp = await searchParams;
   const q = (sp.q ?? "").trim().slice(0, 100);
   const page = Math.max(1, Number(sp.page) || 1);
@@ -40,7 +42,7 @@ export default async function Cari({ searchParams }: { searchParams: Promise<{ q
   return (
     <div className="-mb-16 min-h-[70vh] bg-ms-bg pb-24 text-ms-cream">
       <section className="hp-mepet mx-auto max-w-[90rem] px-1 pt-12 sm:px-6 md:px-10 lg:px-16">
-        <h1 className="font-serif text-2xl sm:text-4xl font-bold md:text-5xl">Pencarian</h1>
+        <h1 data-edit="/admin/halaman#cari" className="font-serif text-2xl sm:text-4xl font-bold md:text-5xl">{th.judul}</h1>
         <form action="/cari" method="get" className="mt-6 flex max-w-xl gap-2">
           <input
             type="search" name="q" defaultValue={q} placeholder="Cari artikel..."

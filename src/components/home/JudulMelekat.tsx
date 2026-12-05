@@ -1,15 +1,11 @@
-// PAKET-53: judul bagian (mis. "Video Pilihan") yang melekat di bawah header saat halaman digulir atas-bawah.
-// Melekat hanya selama bagian induknya masih terlihat: induk langsung elemen ini = batas lengketnya.
-// Saat melekat, judul diberi latar agar isi yang lewat di bawahnya tidak bertumpuk dengan garis dan tulisan.
+// PAKET-53/54: judul "Video Pilihan" saat hanya 1 video terlihat: HANYA tombol judulnya yang melekat di bawah header
+// selagi halaman digulir; garis memanjang di sampingnya ikut menggulir. Melekat selama blok induknya terlihat.
+// Induk langsung komponen ini harus berupa elemen `relative` yang membungkus judul dan isinya.
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { SectionTitle } from "./SectionTitle";
+import { useEffect, useState } from "react";
 
 export function JudulMelekat({ children }: { children: React.ReactNode }) {
   const [tinggi, setTinggi] = useState(64);
-  const [melekat, setMelekat] = useState(false);
-  const penanda = useRef<HTMLDivElement>(null);
-
   // tinggi header berbeda di HP (dua baris) dan desktop (satu baris): ukur langsung
   useEffect(() => {
     const ukur = () => {
@@ -20,26 +16,12 @@ export function JudulMelekat({ children }: { children: React.ReactNode }) {
     window.addEventListener("resize", ukur);
     return () => window.removeEventListener("resize", ukur);
   }, []);
-
-  useEffect(() => {
-    const el = penanda.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      ([e]) => setMelekat(!e.isIntersecting && e.boundingClientRect.top < (e.rootBounds?.top ?? 0)),
-      { rootMargin: `-${tinggi}px 0px 0px 0px`, threshold: 0 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [tinggi]);
-
   return (
     <>
-      <div ref={penanda} aria-hidden="true" />
-      <div
-        className={`sticky z-30 -my-2 py-2 transition-shadow ${melekat ? "bg-ms-bg shadow-[0_8px_10px_-8px_rgba(0,0,0,0.55)]" : ""}`}
-        style={{ top: tinggi }}
-      >
-        <SectionTitle>{children}</SectionTitle>
+      {/* garis: ikut menggulir, berada di belakang tombol judul */}
+      <span aria-hidden="true" className="pointer-events-none absolute left-0 right-0 top-[18px] h-px bg-ms-line max-sm:right-3" />
+      <div className="sticky z-30 -my-2 w-fit bg-ms-bg py-2 pr-4 max-sm:pl-3" style={{ top: tinggi }}>
+        <h2 className="inline-flex shrink-0 items-center rounded-full bg-gradient-to-r from-red-900 to-amber-700 px-4 py-2 text-sm font-semibold text-white">{children}</h2>
       </div>
     </>
   );

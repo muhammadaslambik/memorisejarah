@@ -335,3 +335,8 @@ body { top: 0 !important; }
   .adm .a-sticky { margin-left: -0.25rem; margin-right: -0.25rem; padding-left: 0.25rem; padding-right: 0.25rem; }
 }
 
+
+/* PAKET-55: CMS di dalam panel Pratinjau & Editor: tanpa sidebar dan bilah atas */
+html.a-embed-on .adm .a-side, html.a-embed-on .adm .a-top, html.a-embed-on .adm .a-scrim { display: none !important; }
+html.a-embed-on .adm .a-main { padding-left: 0 !important; }
+html.a-embed-on .adm main { padding: 1rem 1rem 3rem !important; max-width: none !important; }

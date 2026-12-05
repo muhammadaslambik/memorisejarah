@@ -6,7 +6,7 @@ import { useState } from "react";
 
 export type ItemSamping = { id: number; slug: string; title: string; info: string };
 
-export function PilihanSamping({ items, awal }: { items: ItemSamping[]; awal: number }) {
+export function PilihanSamping({ items, awal, lihat = "Lihat Lainnya", sembunyi = "Sembunyikan" }: { items: ItemSamping[]; awal: number; lihat?: string; sembunyi?: string }) {
   const [buka, setBuka] = useState(false);
   const sisa = Math.max(0, items.length - awal);
   return (
@@ -27,8 +27,8 @@ export function PilihanSamping({ items, awal }: { items: ItemSamping[]; awal: nu
           type="button" onClick={() => setBuka(!buka)} aria-expanded={buka}
           className="self-start rounded-full border border-ms-line px-5 py-2 text-sm text-ms-cream/80 transition hover:border-ms-gold hover:text-ms-gold"
         >
-          <span className={buka ? "hidden" : ""}>Lihat Lainnya (<span translate="no" className="notranslate">{sisa}</span>)</span>
-          <span className={buka ? "" : "hidden"}>Sembunyikan</span>
+          <span className={buka ? "hidden" : ""}>{lihat} (<span translate="no" className="notranslate">{sisa}</span>)</span>
+          <span className={buka ? "" : "hidden"}>{sembunyi}</span>
         </button>
       )}
     </div>

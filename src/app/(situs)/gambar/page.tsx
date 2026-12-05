@@ -1,5 +1,6 @@
 // PAKET-4A
 // PAKET-46: 20 gambar per halaman + penanda "(halaman/total)" di tengah antara tombol Sebelumnya dan Berikutnya.
+import { getTeksHalaman } from "@/lib/teks-halaman";
 import Link from "next/link";
 import { desc, eq, sql } from "drizzle-orm";
 import { db, images } from "@/db";
@@ -10,6 +11,7 @@ export const metadata = { title: "Gambar" };
 const PER_PAGE = 20;
 
 export default async function Gambar({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const th = await getTeksHalaman("gambar");
   const page = Math.max(1, Number((await searchParams).page) || 1);
   const [{ jumlah }] = await db().select({ jumlah: sql<number>`count(*)` }).from(images).where(eq(images.status, "published"));
   const totalHalaman = Math.max(1, Math.ceil(Number(jumlah) / PER_PAGE));
@@ -22,8 +24,8 @@ export default async function Gambar({ searchParams }: { searchParams: Promise<{
   return (
     <div className="-mb-16 min-h-[70vh] bg-ms-bg pb-24 text-ms-cream">
       <section className="hp-mepet mx-auto max-w-[90rem] px-1 pt-12 sm:px-6 md:px-10 lg:px-16">
-        <h1 className="font-serif text-2xl sm:text-4xl font-bold md:text-5xl">Gambar</h1>
-        <p className="mt-3 max-w-2xl text-ms-cream/70">Foto, lukisan, dan arsip visual dari perjalanan sejarah.</p>
+        <h1 data-edit="/admin/halaman#gambar" className="font-serif text-2xl sm:text-4xl font-bold md:text-5xl">{th.judul}</h1>
+        <p data-edit="/admin/halaman#gambar" className="mt-3 max-w-2xl text-ms-cream/70">{th.deskripsi}</p>
         {tampil.length > 0 ? (
           <div className="mt-5 grid grid-cols-2 sm:mt-8 items-start gap-1.5 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
             {tampil.map((g) => <GambarCard key={g.id} g={g} />)}

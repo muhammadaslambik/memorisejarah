@@ -1,3 +1,4 @@
+import { getTeksHalaman } from "@/lib/teks-halaman";
 import { desc, eq } from "drizzle-orm";
 import { db, posts, categories } from "@/db";
 import { kolomKartu } from "@/lib/kolom";
@@ -8,6 +9,7 @@ export const metadata = { title: "Semua Artikel" };
 const PER_PAGE = 15;
 
 export default async function SemuaArtikel({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const th = await getTeksHalaman("artikel");
   const page = Math.max(1, Number((await searchParams).page) || 1);
   const d = db();
   const [rows, cats] = await Promise.all([
@@ -16,7 +18,7 @@ export default async function SemuaArtikel({ searchParams }: { searchParams: Pro
   ]);
   return (
     <DaftarArtikel
-      judul="Semua Artikel" deskripsi="Kisah, tokoh, dan peristiwa yang membentuk hari ini."
+      judul={th.judul} deskripsi={th.deskripsi}
       rows={rows.slice(0, PER_PAGE)} cats={cats} page={page} hasNext={rows.length > PER_PAGE} basePath="/artikel"
     />
   );

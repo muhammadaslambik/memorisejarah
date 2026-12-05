@@ -50,7 +50,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       ? [{
           judul: "Tampilan Situs",
           item: [
+            { label: "Pratinjau & Editor", href: "/admin/pratinjau", ikon: "mata" },
             { label: "Susunan Beranda", href: "/admin/beranda", ikon: "dashboard" },
+            { label: "Teks Halaman", href: "/admin/halaman", ikon: "tentang" },
             { label: "Agenda & Program", href: "/admin/agenda", ikon: "agenda" },
             { label: "Informasi", href: "/admin/informasi", ikon: "informasi" },
             { label: "Pustaka", href: "/admin/pustaka", ikon: "pustaka" },
@@ -71,6 +73,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <div className={`adm ${cms.variable} ${tema} min-h-screen`}>
+      {/* PAKET-55: di dalam panel Pratinjau & Editor, CMS tampil tanpa sidebar dan bilah atas */}
+      <script dangerouslySetInnerHTML={{ __html: 'if(window.name==="pratinjau-panel")document.documentElement.classList.add("a-embed-on")' }} />
       <input type="checkbox" id="adm-menu" className="peer hidden" aria-hidden="true" />
       <label htmlFor="adm-menu" className="a-scrim peer-checked:opacity-100 peer-checked:pointer-events-auto" aria-hidden="true" />
 

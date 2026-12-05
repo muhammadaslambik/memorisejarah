@@ -1,4 +1,5 @@
 // PAKET-3A
+import { getTeksHalaman } from "@/lib/teks-halaman";
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { db, videos } from "@/db";
@@ -10,6 +11,7 @@ export const metadata = { title: "Video" };
 const PER_PAGE = 15;
 
 export default async function Video({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const th = await getTeksHalaman("video");
   const page = Math.max(1, Number((await searchParams).page) || 1);
   const rows = await db().select().from(videos).where(eq(videos.status, "published"))
     .orderBy(desc(videos.publishedAt)).limit(PER_PAGE + 1).offset((page - 1) * PER_PAGE);
@@ -20,8 +22,8 @@ export default async function Video({ searchParams }: { searchParams: Promise<{ 
   return (
     <div className="-mb-16 min-h-[70vh] bg-ms-bg pb-24 text-ms-cream">
       <section className="hp-mepet mx-auto max-w-[90rem] px-1 pt-12 sm:px-6 md:px-10 lg:px-16">
-        <h1 className="font-serif text-2xl sm:text-4xl font-bold md:text-5xl">Video</h1>
-        <p className="mt-3 max-w-2xl text-ms-cream/70">Diskusi, dokumenter, dan kisah sejarah dalam bentuk video.</p>
+        <h1 data-edit="/admin/halaman#video" className="font-serif text-2xl sm:text-4xl font-bold md:text-5xl">{th.judul}</h1>
+        <p data-edit="/admin/halaman#video" className="mt-3 max-w-2xl text-ms-cream/70">{th.deskripsi}</p>
         {tampil.length > 0 ? (
           <div className="mt-5 grid grid-cols-2 sm:mt-8 sm:items-start gap-1.5 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
             {tampil.map((v) => <VideoCard key={v.id} v={v} />)}

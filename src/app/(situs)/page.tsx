@@ -9,6 +9,7 @@ import { PostCardMini } from "@/components/content/PostCardMini";
 import { HeroCarousel } from "@/components/home/HeroCarousel";
 import { getSitus } from "@/lib/situs";
 import { SectionTitle } from "@/components/home/SectionTitle";
+import { JudulMelekat } from "@/components/home/JudulMelekat";
 import { InformasiBlok } from "@/components/home/InformasiBlok";
 import { InformasiTerbaru } from "@/components/home/InformasiTerbaru";
 import { AgendaKartu } from "@/components/home/AgendaKartu";
@@ -143,7 +144,9 @@ export default async function Home() {
 
       {vids.length > 0 && (
         <section className={`${wadah} pt-8 sm:pt-14`}>
-          <SectionTitle>Video Pilihan</SectionTitle>
+          {/* PAKET-53: blok Video Pilihan dibungkus sendiri agar judulnya melekat selama blok ini terlihat, lalu ikut menggulir pergi sebelum Video Lainnya */}
+          <div>
+          <JudulMelekat>Video Pilihan</JudulMelekat>
           {/* PAKET-52: 1 video terlihat = diputar langsung di beranda dan dirapatkan ke garis judul di layar lebar */}
           <div className={cfg.videoTampil === 1 ? "mt-3 xl:-mt-2.5" : "mt-6"}>
             {cfg.videoTampil === 1 ? (
@@ -157,6 +160,7 @@ export default async function Home() {
                 {vidAtas.map((v) => <VideoCard key={v.id} v={v} />)}
               </KaruselKartu>
             )}
+          </div>
           </div>
           {vidStrip.length > 0 && (
             <>

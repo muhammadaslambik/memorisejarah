@@ -1,6 +1,7 @@
 // PAKET-2D
+// PAKET-51: Artikel Pilihan, Artikel Terbaru, dan Video Pilihan mengikuti pengaturan CMS (/admin/beranda).
 import Link from "next/link";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, inArray, and } from "drizzle-orm";
 import { db, posts, categories, users, videos, redaksi } from "@/db";
 import { kolomKartu } from "@/lib/kolom";
 import { PostCard, tanggal } from "@/components/content/PostCard";
@@ -13,6 +14,9 @@ import { InformasiTerbaru } from "@/components/home/InformasiTerbaru";
 import { AgendaKartu } from "@/components/home/AgendaKartu";
 import { VideoStrip } from "@/components/home/VideoStrip";
 import { VideoCard } from "@/components/content/VideoCard";
+import { KaruselKartu } from "@/components/home/KaruselKartu";
+import { PilihanSamping } from "@/components/home/PilihanSamping";
+import { getBeranda } from "@/lib/beranda";
 
 export const dynamic = "force-dynamic";
 
@@ -22,15 +26,21 @@ const wadah = "hp-mepet mx-auto max-w-[90rem] px-1 sm:px-6 md:px-10 lg:px-16";
 
 export default async function Home() {
   const d = db();
-  const heroN = Math.min(100, Math.max(1, Math.round(Number((await getSitus()).heroJumlah)) || 4));
-  const [hasil, cats, vids, hero, profil] = await Promise.all([
+  const [situs, cfg] = await Promise.all([getSitus(), getBeranda()]);
+  const heroN = Math.min(100, Math.max(1, Math.round(Number(situs.heroJumlah)) || 4));
+  const idPilihan = [...new Set([...(cfg.pilihanUtama ? [cfg.pilihanUtama] : []), ...cfg.pilihanSamping])];
+  const [hasil, cats, vids, hero, profil, dipilih, otomatis] = await Promise.all([
     d.select({ p: kolomKartu, penulis: users.name }).from(posts).leftJoin(users, eq(posts.authorId, users.id))
-      .where(eq(posts.status, "published")).orderBy(desc(posts.publishedAt)).limit(13),
+      .where(eq(posts.status, "published")).orderBy(desc(posts.publishedAt)).limit(cfg.terbaruJumlah + 10),
     d.select().from(categories),
-    d.select().from(videos).where(eq(videos.status, "published")).orderBy(desc(videos.featured), desc(videos.publishedAt)).limit(15),
+    d.select().from(videos).where(eq(videos.status, "published")).orderBy(desc(videos.featured), desc(videos.publishedAt)).limit(cfg.videoJumlah + 12),
     d.select({ p: kolomKartu, penulis: users.name }).from(posts).leftJoin(users, eq(posts.authorId, users.id))
       .where(eq(posts.status, "published")).orderBy(desc(posts.featured), desc(posts.publishedAt)).limit(heroN),
     d.select({ userId: redaksi.userId, nama: redaksi.name }).from(redaksi).where(eq(redaksi.aktif, true)).orderBy(redaksi.id).catch(() => []),
+    idPilihan.length > 0
+      ? d.select(kolomKartu).from(posts).where(and(eq(posts.status, "published"), inArray(posts.id, idPilihan)))
+      : Promise.resolve([] as (typeof posts.$inferSelect)[]),
+    d.select(kolomKartu).from(posts).where(eq(posts.status, "published")).orderBy(desc(posts.featured), desc(posts.publishedAt)).limit(4),
   ]);
   // PAKET-47: nama penulis = nama profil redaksi (tanpa gelar), sama seperti di halaman artikel; bukan nama akun ("Admin")
   const namaProfil = new Map<number, string>();
@@ -39,14 +49,15 @@ export default async function Home() {
   const rows = hasil.map((r) => ({ ...r.p, penulis: namaPenulis(r.p.authorId, r.penulis) }));
   const namaKat = new Map(cats.map((c) => [c.id, c.name]));
   const kat = (id: number | null) => (id ? namaKat.get(id) ?? "" : "");
-  // Pilihan = artikel bertanda featured; kalau kurang dari 4, dilengkapi artikel terbaru
-  const pilihan = [...rows.filter((p) => p.featured), ...rows.filter((p) => !p.featured)].slice(0, 4);
-  const utama = pilihan[0];
-  const samping = pilihan.slice(1, 4);
+  // Artikel Pilihan: sorotan dan daftar kanan dari CMS; bila kosong, otomatis (bertanda pilihan dulu, lalu terbaru)
+  const peta = new Map(dipilih.map((p) => [p.id, p]));
+  const utama = (cfg.pilihanUtama ? peta.get(cfg.pilihanUtama) : undefined) ?? otomatis[0];
+  const sampingCms = cfg.pilihanSamping.map((id) => peta.get(id)).filter((p): p is NonNullable<typeof p> => !!p);
+  const samping = sampingCms.length > 0 ? sampingCms : otomatis.filter((p) => p.id !== utama?.id).slice(0, 3);
   const terbaru = rows;
-  const baris1 = terbaru.slice(0, 3);
-  const baris2 = terbaru.slice(3, 8);
-  const baris3 = terbaru.slice(8, 13);
+  const baris1 = terbaru.slice(0, cfg.terbaruJumlah);
+  const baris2 = terbaru.slice(cfg.terbaruJumlah, cfg.terbaruJumlah + 5);
+  const baris3 = terbaru.slice(cfg.terbaruJumlah + 5, cfg.terbaruJumlah + 10);
 
   if (!utama) {
     return <div className="-mb-16 min-h-[60vh] bg-ms-bg px-5 py-24 text-center text-ms-cream/70">Belum ada artikel.</div>;
@@ -56,8 +67,8 @@ export default async function Home() {
     slug: r.p.slug, title: r.p.title, coverUrl: r.p.coverUrl, kategori: kat(r.p.categoryId),
     tanggal: tanggal(r.p.publishedAt), penulis: namaPenulis(r.p.authorId, r.penulis),
   }));
-  const vidAtas = vids.slice(0, 3);
-  const vidStrip = vids.slice(3);
+  const vidAtas = vids.slice(0, cfg.videoJumlah);
+  const vidStrip = vids.slice(cfg.videoJumlah);
   const grid5 = "mt-6 grid grid-cols-2 items-start gap-1.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5 max-sm:[&>*:last-child:nth-child(odd)]:hidden"; // di HP: jumlah genap agar kanan-kiri seimbang
 
   return (
@@ -82,29 +93,25 @@ export default async function Home() {
               </span>
             </div>
           </Link>
-          <div className="flex flex-col gap-2.5 sm:gap-4">
-            {samping.map((p, i) => (
-              <Link key={p.id} href={`/artikel/${p.slug}`} className="group flex items-center gap-4 rounded-xl border border-ms-line bg-ms-surface p-4 transition hover:border-ms-gold/50">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-ms-line font-serif text-ms-gold">{i + 1}</span>
-                <span className="min-w-0">
-                  <span className="block text-[11px] font-semibold uppercase tracking-wider text-ms-gold">
-                    {[kat(p.categoryId), tanggal(p.publishedAt)].filter(Boolean).join(" \u2022 ")}
-                  </span>
-                  <span className="mt-1 block font-serif font-bold leading-snug group-hover:text-ms-gold">{p.title}</span>
-                </span>
-              </Link>
-            ))}
-          </div>
+          <PilihanSamping
+            awal={cfg.pilihanAwal}
+            items={samping.map((p) => ({ id: p.id, slug: p.slug, title: p.title, info: [kat(p.categoryId), tanggal(p.publishedAt)].filter(Boolean).join(" \u2022 ") }))}
+          />
         </div>
       </section>
 
       <section className={`${wadah} pt-8 sm:pt-14`}>
         <SectionTitle>Artikel Terbaru</SectionTitle>
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 sm:items-start sm:gap-4 lg:grid-cols-3">
-          {baris1.map((p) => <PostCard key={p.id} p={p} kategori={kat(p.categoryId)} />)}
+        <div className="mt-6">
+          <KaruselKartu tampil={cfg.terbaruTampil}>
+            {baris1.map((p) => <PostCard key={p.id} p={p} kategori={kat(p.categoryId)} lebar={cfg.terbaruTampil === 1} />)}
+          </KaruselKartu>
         </div>
         {baris2.length > 0 && (
-          <div className={grid5}>{baris2.map((p) => <PostCardMini key={p.id} p={p} kategori={kat(p.categoryId)} />)}</div>
+          <>
+            <div className="mt-8 sm:mt-12"><SectionTitle>Artikel Terbaru Lainnya</SectionTitle></div>
+            <div className={grid5}>{baris2.map((p) => <PostCardMini key={p.id} p={p} kategori={kat(p.categoryId)} />)}</div>
+          </>
         )}
         {baris3.length > 0 && (
           <div className={grid5}>{baris3.map((p) => <PostCardMini key={p.id} p={p} kategori={kat(p.categoryId)} />)}</div>
@@ -135,11 +142,16 @@ export default async function Home() {
       {vids.length > 0 && (
         <section className={`${wadah} pt-8 sm:pt-14`}>
           <SectionTitle>Video Pilihan</SectionTitle>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 sm:items-start sm:gap-4 lg:grid-cols-3">
-            {vidAtas.map((v) => <VideoCard key={v.id} v={v} />)}
+          <div className="mt-6">
+            <KaruselKartu tampil={cfg.videoTampil} batasLebar>
+              {vidAtas.map((v) => <VideoCard key={v.id} v={v} />)}
+            </KaruselKartu>
           </div>
           {vidStrip.length > 0 && (
-            <div className="mt-6"><VideoStrip items={vidStrip.map((v) => ({ slug: v.slug, title: v.title, youtubeId: v.youtubeId }))} /></div>
+            <>
+              <div className="mt-8 sm:mt-12"><SectionTitle>Video Lainnya</SectionTitle></div>
+              <div className="mt-6"><VideoStrip items={vidStrip.map((v) => ({ slug: v.slug, title: v.title, youtubeId: v.youtubeId }))} /></div>
+            </>
           )}
           <div className="hp-pad mt-8 flex justify-end">
             <Link href="/video" className={tombol}>Video Lainnya &rarr;</Link>

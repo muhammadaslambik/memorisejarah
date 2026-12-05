@@ -50,6 +50,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       ? [{
           judul: "Tampilan Situs",
           item: [
+            { label: "Susunan Beranda", href: "/admin/beranda", ikon: "dashboard" },
             { label: "Agenda & Program", href: "/admin/agenda", ikon: "agenda" },
             { label: "Informasi", href: "/admin/informasi", ikon: "informasi" },
             { label: "Pustaka", href: "/admin/pustaka", ikon: "pustaka" },

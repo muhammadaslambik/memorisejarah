@@ -66,26 +66,40 @@ const segmen = (aktif: boolean) => `px-3.5 py-1.5 text-sm ${aktif ? "bg-[#d9a441
 
 type Ukur = { w: number; h: number };
 
-// PAKET-57/59/60: di bingkai tablet dan ponsel, penunjuk gulir di dalam halaman dibuat tipis seperti di Tempo.co:
-// ibu jari abu-abu membulat (6px), jalur transparan, tanpa tombol panah. Menggulir tetap seperti biasa.
+// PAKET-57/59/60/61: di bingkai tablet dan ponsel, penunjuk gulir di dalam halaman tipis (4px), abu-abu jelas dan membulat,
+// jalur transparan. Hanya tampil saat halaman digulir dan menghilang 1 detik setelah berhenti.
 const gayaGulir = (f: HTMLIFrameElement) => {
   try {
-    const dok = f.contentDocument;
-    if (!dok || dok.querySelector("style[data-ms-gulir]")) return;
+    const dok = f.contentDocument, win = f.contentWindow;
+    if (!dok || !win || dok.querySelector("style[data-ms-gulir]")) return;
     const gaya = dok.createElement("style");
     gaya.setAttribute("data-ms-gulir", "1");
-    gaya.textContent = "html{scrollbar-width:thin!important;scrollbar-color:rgba(140,140,140,.75) transparent!important}html::-webkit-scrollbar{width:7px!important;height:7px!important;background:transparent!important}html::-webkit-scrollbar-track{background:transparent!important}html::-webkit-scrollbar-thumb{background:rgba(140,140,140,.75)!important;border-radius:6px!important;border:1px solid transparent!important;background-clip:padding-box!important}html::-webkit-scrollbar-thumb:hover{background:rgba(170,170,170,.9)!important;background-clip:padding-box!important}html::-webkit-scrollbar-button{display:none!important}";
+    gaya.textContent = [
+      "html::-webkit-scrollbar{width:4px!important;height:4px!important;background:transparent!important}",
+      "html::-webkit-scrollbar-track{background:transparent!important}",
+      "html::-webkit-scrollbar-button{display:none!important}",
+      "html::-webkit-scrollbar-thumb{background-color:transparent!important;border-radius:4px!important;transition:background-color .25s ease}",
+      "html.ms-gulir::-webkit-scrollbar-thumb{background-color:rgba(120,120,120,.95)!important}",
+      "@supports not selector(::-webkit-scrollbar){html{scrollbar-width:thin;scrollbar-color:transparent transparent}html.ms-gulir{scrollbar-color:rgba(120,120,120,.95) transparent}}",
+    ].join("");
     dok.head.appendChild(gaya);
+    const akar = dok.documentElement;
+    let waktu = 0;
+    win.addEventListener("scroll", () => {
+      akar.classList.add("ms-gulir");
+      win.clearTimeout(waktu);
+      waktu = win.setTimeout(() => akar.classList.remove("ms-gulir"), 1000);
+    }, { passive: true });
   } catch { /* lintas asal: abaikan */ }
 };
 
-function Bingkai({ d, skala, label, nama, src, refIframe }: { d: Perangkat; skala: number; label?: string; nama: string; src: string; refIframe?: React.Ref<HTMLIFrameElement> }) {
+function Bingkai({ d, skala, label, samping = false, nama, src, refIframe }: { d: Perangkat; skala: number; label?: string; samping?: boolean; nama: string; src: string; refIframe?: React.Ref<HTMLIFrameElement> }) {
   const bz = BZ[d.jenis], atas = ATAS[d.jenis];
   const lw = Math.round(d.w * skala), lh = Math.round(d.h * skala);
-  const radius = d.jenis === "ponsel" ? 34 : d.jenis === "tablet" ? 26 : 9;
+  const radius = d.jenis === "ponsel" ? 16 : d.jenis === "tablet" ? 12 : 5; // PAKET-61: sudut tidak terlalu melengkung
   return (
-    <figure className="m-0 shrink-0">
-      {label && <figcaption className="mb-2 text-xs text-[#cdbb9d]">{label}</figcaption>}
+    <figure className={`m-0 shrink-0 ${samping ? "flex items-start gap-3" : ""}`}>
+      {label && !samping && <figcaption className="mb-2 text-xs text-[#cdbb9d]">{label}</figcaption>}
       <div className="relative shadow-2xl" style={{ width: lw + bz * 2, height: lh + bz * 2 + atas, borderRadius: radius, background: d.jenis === "desktop" ? "#2a2118" : "#141414", border: d.jenis === "desktop" ? "1px solid rgba(255,255,255,.14)" : "1px solid rgba(255,255,255,.08)", boxSizing: "border-box" }}>
         {atas > 0 && (
           <div className="absolute inset-x-0 top-0 flex items-center gap-1.5 px-2.5 text-[10px] text-[#a8957a]" style={{ height: atas }}>
@@ -101,6 +115,7 @@ function Bingkai({ d, skala, label, nama, src, refIframe }: { d: Perangkat; skal
           />
         </div>
       </div>
+      {label && samping && <figcaption className="whitespace-nowrap pt-1 text-xs text-[#cdbb9d]">{label}</figcaption>}
     </figure>
   );
 }
@@ -241,7 +256,7 @@ export function PratinjauEditor({ awal }: { awal: string }) {
   const sumBz = daftar.reduce((a, d) => a + BZ[d.jenis] * 2, 0);
   const gaps = 24 * (daftar.length - 1);
   const maksH = Math.max(...daftar.map((d) => d.h + BZ[d.jenis] * 2 + ATAS[d.jenis]));
-  const fit = penuh || !aw ? 1 : Math.max(0.1, Math.min(1, (aw - 48 - sumBz - gaps) / (sumW || 1), (ah - 90) / (maksH || 1)));
+  const fit = penuh || !aw ? 1 : Math.max(0.1, Math.min(1, (aw - 48 - sumBz - gaps - (!edit && seg !== "semua" ? 150 : 0)) / (sumW || 1), (ah - (!edit && seg !== "semua" ? 48 : 90)) / (maksH || 1)));
   const skala = zoom === "fit" ? fit : Number(zoom) / 100;
   const alamatDikenal = HALAMAN.some(([h]) => h === alamat);
   const nama = edit ? "pratinjau-kanvas" : "pratinjau-tinjau";
@@ -374,7 +389,7 @@ export function PratinjauEditor({ awal }: { awal: string }) {
             <div className={`flex items-start gap-6 ${daftar.length > 1 ? "justify-start xl:justify-center" : "justify-center"}`} style={{ minWidth: "min-content" }}>
               {daftar.map((d) => (
                 <Bingkai key={d.id + (putar ? "r" : "")} d={d} skala={skala} nama={nama} src={src}
-                  label={edit ? undefined : d.label.replace(/\d+\u00D7\d+/, `${d.w}\u00D7${d.h}`)} refIframe={daftar.length === 1 || d.jenis === "desktop" ? kanvas : undefined} />
+                  samping={!edit && seg !== "semua"} label={edit ? undefined : d.label.replace(/\d+\u00D7\d+/, `${d.w}\u00D7${d.h}`)} refIframe={daftar.length === 1 || d.jenis === "desktop" ? kanvas : undefined} />
               ))}
             </div>
           )}

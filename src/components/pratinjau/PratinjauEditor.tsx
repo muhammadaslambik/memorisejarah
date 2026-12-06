@@ -84,8 +84,20 @@ const gayaGulir = (f: HTMLIFrameElement) => {
     ].join("");
     dok.head.appendChild(gaya);
     const akar = dok.documentElement;
+    // PAKET-62: jalur gulir transparan memperlihatkan latar di belakang halaman; samakan dengan warna halaman agar tidak tampak garis putih panjang
+    const samakanLatar = () => {
+      const el = dok.querySelector("main > div") as HTMLElement | null;
+      const c = el ? win.getComputedStyle(el).backgroundColor : "";
+      if (!c || c === "rgba(0, 0, 0, 0)" || c === "transparent") return;
+      akar.style.background = c;
+      f.style.background = c;
+      if (f.parentElement) f.parentElement.style.background = c;
+    };
+    samakanLatar();
+    win.setTimeout(samakanLatar, 700);
     let waktu = 0;
     win.addEventListener("scroll", () => {
+      if (!akar.classList.contains("ms-gulir")) samakanLatar();
       akar.classList.add("ms-gulir");
       win.clearTimeout(waktu);
       waktu = win.setTimeout(() => akar.classList.remove("ms-gulir"), 1000);
@@ -96,9 +108,9 @@ const gayaGulir = (f: HTMLIFrameElement) => {
 function Bingkai({ d, skala, label, samping = false, nama, src, refIframe }: { d: Perangkat; skala: number; label?: string; samping?: boolean; nama: string; src: string; refIframe?: React.Ref<HTMLIFrameElement> }) {
   const bz = BZ[d.jenis], atas = ATAS[d.jenis];
   const lw = Math.round(d.w * skala), lh = Math.round(d.h * skala);
-  const radius = d.jenis === "ponsel" ? 16 : d.jenis === "tablet" ? 12 : 5; // PAKET-61: sudut tidak terlalu melengkung
+  const radius = d.jenis === "ponsel" ? 18 : d.jenis === "tablet" ? 20 : 5; // PAKET-62: tablet sama lembutnya dengan ponsel; sudut layar dalam juga membulat
   return (
-    <figure className={`m-0 shrink-0 ${samping ? "flex items-start gap-3" : ""}`}>
+    <figure className={`m-0 shrink-0 ${samping ? "flex flex-row-reverse items-start gap-3" : ""}`}>
       {label && !samping && <figcaption className="mb-2 text-xs text-[#cdbb9d]">{label}</figcaption>}
       <div className="relative shadow-2xl" style={{ width: lw + bz * 2, height: lh + bz * 2 + atas, borderRadius: radius, background: d.jenis === "desktop" ? "#2a2118" : "#141414", border: d.jenis === "desktop" ? "1px solid rgba(255,255,255,.14)" : "1px solid rgba(255,255,255,.08)", boxSizing: "border-box" }}>
         {atas > 0 && (
@@ -107,7 +119,7 @@ function Bingkai({ d, skala, label, samping = false, nama, src, refIframe }: { d
             <span className="ml-2 truncate">memorisejarah.eu.org</span>
           </div>
         )}
-        <div className="absolute overflow-hidden bg-white" style={{ left: bz, top: bz + atas, width: lw, height: lh, borderRadius: Math.max(0, radius - bz) }}>
+        <div className="absolute overflow-hidden bg-white" style={{ left: bz, top: bz + atas, width: lw, height: lh, borderRadius: d.jenis === "desktop" ? 4 : Math.max(8, radius - bz) }}>
           <iframe
             ref={refIframe} name={nama} title={label ?? "Pratinjau halaman"} src={src}
             onLoad={(e) => { if (d.jenis === "ponsel" || d.jenis === "tablet") gayaGulir(e.currentTarget); }}
@@ -115,7 +127,7 @@ function Bingkai({ d, skala, label, samping = false, nama, src, refIframe }: { d
           />
         </div>
       </div>
-      {label && samping && <figcaption className="whitespace-nowrap pt-1 text-xs text-[#cdbb9d]">{label}</figcaption>}
+      {label && samping && <figcaption className="whitespace-nowrap pt-1 text-right text-xs text-[#cdbb9d]">{label}</figcaption>}
     </figure>
   );
 }

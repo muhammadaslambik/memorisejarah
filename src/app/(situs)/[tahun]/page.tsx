@@ -111,8 +111,8 @@ export default async function Profil({ params, searchParams }: { params: Promise
         </div>
       </section>
       {tulisan.length > 0 && (
-        <section className="mx-auto mt-12 max-w-[90rem] px-6 md:px-10 lg:px-16">
-          <h2 className="font-serif text-xl sm:text-2xl font-bold">Tulisan oleh {m.name.split(",")[0]}</h2>
+        <section className="mx-auto mt-12 max-w-[90rem] px-1 sm:px-6 md:px-10 lg:px-16">
+          <h2 className="font-serif text-xl sm:text-2xl font-bold max-sm:px-3">Tulisan oleh {m.name.split(",")[0]}</h2>
           <div className="mt-5 grid grid-cols-2 items-start gap-1.5 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
             {tulisan.map((p) => <PostCardMini key={p.id} p={p} />)}
           </div>

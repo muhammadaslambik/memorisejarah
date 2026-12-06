@@ -1,3 +1,4 @@
+// PAKET-62: snap wajib (mandatory) + berhenti per kartu agar geseran selalu berhenti jelas di satu kartu, tidak di tengah-tengah.
 // PAKET-51: baris kartu yang bisa digeser kanan-kiri; jumlah kartu terlihat sekaligus (1-5) diatur dari CMS.
 // HP selalu 1 kartu, tablet maksimal 2, desktop sesuai pengaturan. Panah hanya muncul bila kartu lebih banyak dari yang terlihat.
 "use client";
@@ -19,9 +20,9 @@ export function KaruselKartu({ tampil, children, batasLebar = false }: { tampil:
   const tengah = batasLebar && n === 1 ? "lg:[&>*]:mx-auto lg:[&>*]:max-w-[52rem]" : "";
   return (
     <div className="relative">
-      <div ref={ref} className="flex snap-x snap-proximity items-start gap-3 overflow-x-auto overscroll-x-contain pb-1 sm:gap-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div ref={ref} className="flex snap-x snap-mandatory items-start gap-3 overflow-x-auto overscroll-x-contain pb-1 sm:gap-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {item.map((c, i) => (
-          <div key={i} className={`min-w-0 shrink-0 basis-full snap-start ${sm} ${LG[n]} ${tengah}`}>{c}</div>
+          <div key={i} className={`min-w-0 shrink-0 basis-full snap-start [scroll-snap-stop:always] ${sm} ${LG[n]} ${tengah}`}>{c}</div>
         ))}
       </div>
       {panah && (

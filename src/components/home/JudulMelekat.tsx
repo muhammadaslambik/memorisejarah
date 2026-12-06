@@ -1,3 +1,5 @@
+// PAKET-59: "top" hanya berlaku saat melekat (tablet ke atas) lewat variabel CSS; sebelumnya di HP ikut menggeser judul ke bawah.
+// Pembungkus berupa flex dan tombol setinggi 36px agar garis tepat sejajar di tengah tombol.
 // PAKET-58: di HP pembungkus judul diberi relative agar tampil di atas garis (sebelumnya garis menimpa tombol judul).
 // PAKET-56: di layar HP judul menggulir biasa (tidak melekat); melekat mulai ukuran tablet ke atas.
 // PAKET-53/54: judul "Video Pilihan" saat hanya 1 video terlihat: HANYA tombol judulnya yang melekat di bawah header
@@ -22,8 +24,8 @@ export function JudulMelekat({ children, teks }: { children: React.ReactNode; te
     <>
       {/* garis: ikut menggulir, berada di belakang tombol judul */}
       <span aria-hidden="true" className="pointer-events-none absolute left-0 right-0 top-[18px] h-px bg-ms-line max-sm:right-3" />
-      <div className="relative z-30 -my-2 w-fit bg-ms-bg py-2 pr-4 max-sm:pl-3 sm:sticky" style={{ top: tinggi }}>
-        <h2 data-teks={teks} className="inline-flex shrink-0 items-center rounded-full bg-gradient-to-r from-red-900 to-amber-700 px-4 py-2 text-sm font-semibold text-white">{children}</h2>
+      <div className="relative z-30 -my-2 flex w-fit bg-ms-bg py-2 pr-4 max-sm:pl-3 sm:sticky sm:top-[var(--ms-header)]" style={{ "--ms-header": `${tinggi}px` } as React.CSSProperties}>
+        <h2 data-teks={teks} className="inline-flex h-9 shrink-0 items-center rounded-full bg-gradient-to-r from-red-900 to-amber-700 px-4 py-2 text-sm font-semibold text-white">{children}</h2>
       </div>
     </>
   );

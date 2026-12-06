@@ -66,14 +66,15 @@ const segmen = (aktif: boolean) => `px-3.5 py-1.5 text-sm ${aktif ? "bg-[#d9a441
 
 type Ukur = { w: number; h: number };
 
-// PAKET-57: di bingkai tablet dan ponsel, penunjuk gulir (scrollbar) di dalam halaman disembunyikan seperti di perangkat sungguhan; menggulir tetap bisa.
-const sembunyikanGulir = (f: HTMLIFrameElement) => {
+// PAKET-57/59: di bingkai tablet dan ponsel, penunjuk gulir (scrollbar) di dalam halaman dibuat tipis dan samar
+// (4px, hanya ibu jari tanpa jalur) agar tidak merusak tampilan; menggulir tetap seperti biasa.
+const gayaGulir = (f: HTMLIFrameElement) => {
   try {
     const dok = f.contentDocument;
     if (!dok || dok.querySelector("style[data-ms-gulir]")) return;
     const gaya = dok.createElement("style");
     gaya.setAttribute("data-ms-gulir", "1");
-    gaya.textContent = "html,body{scrollbar-width:none!important;-ms-overflow-style:none!important}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}";
+    gaya.textContent = "html{scrollbar-width:thin!important;scrollbar-color:rgba(176,160,132,.38) transparent!important}html::-webkit-scrollbar{width:4px!important;height:4px!important;background:transparent!important}html::-webkit-scrollbar-track{background:transparent!important}html::-webkit-scrollbar-thumb{background:rgba(176,160,132,.38)!important;border-radius:4px!important}html::-webkit-scrollbar-thumb:hover{background:rgba(217,164,65,.6)!important}";
     dok.head.appendChild(gaya);
   } catch { /* lintas asal: abaikan */ }
 };
@@ -95,7 +96,7 @@ function Bingkai({ d, skala, label, nama, src, refIframe }: { d: Perangkat; skal
         <div className="absolute overflow-hidden bg-white" style={{ left: bz, top: bz + atas, width: lw, height: lh, borderRadius: Math.max(0, radius - bz) }}>
           <iframe
             ref={refIframe} name={nama} title={label ?? "Pratinjau halaman"} src={src}
-            onLoad={(e) => { if (d.jenis === "ponsel" || d.jenis === "tablet") sembunyikanGulir(e.currentTarget); }}
+            onLoad={(e) => { if (d.jenis === "ponsel" || d.jenis === "tablet") gayaGulir(e.currentTarget); }}
             style={{ position: "absolute", left: 0, top: 0, width: d.w, height: d.h, maxWidth: "none", border: 0, background: "#fff", transform: `scale(${skala})`, transformOrigin: "0 0" }}
           />
         </div>

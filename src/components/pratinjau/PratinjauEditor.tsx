@@ -66,15 +66,15 @@ const segmen = (aktif: boolean) => `px-3.5 py-1.5 text-sm ${aktif ? "bg-[#d9a441
 
 type Ukur = { w: number; h: number };
 
-// PAKET-57/59: di bingkai tablet dan ponsel, penunjuk gulir (scrollbar) di dalam halaman dibuat tipis dan samar
-// (4px, hanya ibu jari tanpa jalur) agar tidak merusak tampilan; menggulir tetap seperti biasa.
+// PAKET-57/59/60: di bingkai tablet dan ponsel, penunjuk gulir di dalam halaman dibuat tipis seperti di Tempo.co:
+// ibu jari abu-abu membulat (6px), jalur transparan, tanpa tombol panah. Menggulir tetap seperti biasa.
 const gayaGulir = (f: HTMLIFrameElement) => {
   try {
     const dok = f.contentDocument;
     if (!dok || dok.querySelector("style[data-ms-gulir]")) return;
     const gaya = dok.createElement("style");
     gaya.setAttribute("data-ms-gulir", "1");
-    gaya.textContent = "html{scrollbar-width:thin!important;scrollbar-color:rgba(176,160,132,.38) transparent!important}html::-webkit-scrollbar{width:4px!important;height:4px!important;background:transparent!important}html::-webkit-scrollbar-track{background:transparent!important}html::-webkit-scrollbar-thumb{background:rgba(176,160,132,.38)!important;border-radius:4px!important}html::-webkit-scrollbar-thumb:hover{background:rgba(217,164,65,.6)!important}";
+    gaya.textContent = "html{scrollbar-width:thin!important;scrollbar-color:rgba(140,140,140,.75) transparent!important}html::-webkit-scrollbar{width:7px!important;height:7px!important;background:transparent!important}html::-webkit-scrollbar-track{background:transparent!important}html::-webkit-scrollbar-thumb{background:rgba(140,140,140,.75)!important;border-radius:6px!important;border:1px solid transparent!important;background-clip:padding-box!important}html::-webkit-scrollbar-thumb:hover{background:rgba(170,170,170,.9)!important;background-clip:padding-box!important}html::-webkit-scrollbar-button{display:none!important}";
     dok.head.appendChild(gaya);
   } catch { /* lintas asal: abaikan */ }
 };
@@ -123,6 +123,9 @@ export function PratinjauEditor({ awal }: { awal: string }) {
   const [asli, setAsli] = useState<Record<string, string>>({});
   const [teksAktif, setTeksAktif] = useState<string | null>(null);
   const [status, setStatus] = useState<"" | "menyimpan" | "tersimpan" | "gagal">("");
+  const [barisPerangkat, setBarisPerangkat] = useState(true);
+  const [menu, setMenu] = useState(false);
+  const [panelTutup, setPanelTutup] = useState(false);
   const kanvas = useRef<HTMLIFrameElement>(null);
   const area = useRef<HTMLDivElement>(null);
   const modeRef = useRef(mode);
@@ -138,6 +141,7 @@ export function PratinjauEditor({ awal }: { awal: string }) {
   const muatUlang = useCallback(() => { try { kanvas.current?.contentWindow?.location.reload(); } catch { /* abaikan */ } }, []);
   const bukaPanel = useCallback((url: string) => {
     setTab("isian");
+    setPanelTutup(false);
     setTeksAktif(null);
     setPanel((lama) => {
       abaikan.current = 1;
@@ -174,6 +178,7 @@ export function PratinjauEditor({ awal }: { awal: string }) {
         setAsli((a) => (k in a ? a : { ...a, [k]: d.value ?? "" }));
         setTeksAktif(k);
         setTab("isian");
+        setPanelTutup(false);
       } else if (d.type === "teks-ubah" && d.key) {
         ubahTeks(d.key, d.value ?? "", false);
       } else if (d.type === "edit") {
@@ -243,33 +248,84 @@ export function PratinjauEditor({ awal }: { awal: string }) {
 
   const barisStatus = status === "menyimpan" ? "Menyimpan..." : status === "gagal" ? "Gagal menyimpan" : jumlahUbahan > 0 ? `${jumlahUbahan} perubahan belum disimpan` : "Semua tersimpan";
 
+  const selHalaman = (cls: string) => (
+    <select aria-label="Halaman" value={alamatDikenal ? alamat : "__lain"} onChange={(e) => e.target.value !== "__lain" && lompat(e.target.value)} className={`${pilih} ${cls}`}>
+      {HALAMAN.map(([h, n]) => <option key={h} value={h}>{n}</option>)}
+      <option value="__lain">Halaman lain</option>
+    </select>
+  );
+  const grupMode = (
+    <div className="flex shrink-0 overflow-hidden rounded-lg border border-white/15" role="group" aria-label="Mode">
+      <button type="button" onClick={() => setMode("edit")} aria-pressed={edit} className={segmen(edit)}>Edit</button>
+      <button type="button" onClick={() => setMode("tinjau")} aria-pressed={!edit} className={segmen(!edit)}>Tinjau</button>
+    </div>
+  );
+  const btnPerangkat = (
+    <button type="button" onClick={() => setBarisPerangkat(!barisPerangkat)} aria-pressed={barisPerangkat}
+      title={barisPerangkat ? "Sembunyikan pengaturan perangkat" : "Tampilkan pengaturan perangkat"}
+      aria-label={barisPerangkat ? "Sembunyikan pengaturan perangkat" : "Tampilkan pengaturan perangkat"}
+      className={`${tombol} shrink-0 ${barisPerangkat ? "border-[#d9a441]/60 text-[#d9a441]" : ""}`}>
+      <span aria-hidden="true">&#9645;</span><span className="max-sm:hidden"> Perangkat</span> <span aria-hidden="true">{barisPerangkat ? "\u25B4" : "\u25BE"}</span>
+    </button>
+  );
+  const btnSimpan = (
+    <button type="button" onClick={simpan} disabled={jumlahUbahan === 0 || status === "menyimpan"}
+      className={`shrink-0 rounded-lg px-4 py-1.5 text-sm font-semibold transition ${jumlahUbahan > 0 ? "bg-[#d9a441] text-[#1b1108] hover:brightness-110" : "cursor-not-allowed bg-[#d9a441]/25 text-[#1b1108]/60"}`}>
+      Simpan{jumlahUbahan > 0 ? ` (${jumlahUbahan})` : ""}
+    </button>
+  );
+  const teksStatus = <span className={`text-xs ${jumlahUbahan > 0 || status === "gagal" ? "text-[#f4bf4f]" : "text-[#a8957a]"}`}>{barisStatus}</span>;
+
   return (
     <div className="fixed inset-0 z-[70] flex flex-col bg-[#15100b] text-[#f2e7d5]" style={{ fontFamily: "var(--font-cms), system-ui, sans-serif" }}>
-      <div className="flex flex-wrap items-center gap-2 border-b border-white/10 bg-[#1b130c] px-3 py-2">
-        <Link href="/admin" className={tombol}>&larr; Admin</Link>
-        <strong className="mr-1 font-serif text-base">Pratinjau &amp; Editor</strong>
-        <select aria-label="Halaman" value={alamatDikenal ? alamat : "__lain"} onChange={(e) => e.target.value !== "__lain" && lompat(e.target.value)} className={pilih}>
-          {HALAMAN.map(([h, n]) => <option key={h} value={h}>{n}</option>)}
-          <option value="__lain">Halaman lain</option>
-        </select>
-        <input value={alamat} onChange={(e) => setAlamat(e.target.value)} aria-label="Alamat halaman" spellCheck={false}
-          onKeyDown={(e) => { if (e.key === "Enter") lompat(alamat); }} className={`${pilih} hidden w-52 xl:block`} />
-        <div className="flex overflow-hidden rounded-lg border border-white/15" role="group" aria-label="Mode">
-          <button type="button" onClick={() => setMode("edit")} aria-pressed={edit} className={segmen(edit)}>Edit</button>
-          <button type="button" onClick={() => setMode("tinjau")} aria-pressed={!edit} className={segmen(!edit)}>Tinjau</button>
+      <div className="border-b border-white/10 bg-[#1b130c]">
+        {/* layar sedang ke atas: satu baris */}
+        <div className="flex items-center gap-2 px-3 py-2 max-md:hidden">
+          <Link href="/admin" className={tombol}>&larr; Admin</Link>
+          <strong className="mr-1 font-serif text-base">Pratinjau &amp; Editor</strong>
+          {selHalaman("")}
+          <input value={alamat} onChange={(e) => setAlamat(e.target.value)} aria-label="Alamat halaman" spellCheck={false}
+            onKeyDown={(e) => { if (e.key === "Enter") lompat(alamat); }} className={`${pilih} hidden w-52 xl:block`} />
+          {grupMode}
+          {btnPerangkat}
+          <span className="ml-auto flex items-center gap-2">
+            <button type="button" onClick={muatUlang} className={tombol}>&#8635; Muat ulang</button>
+            <Link href={alamat.split("?")[0] || "/"} className={tombol}>Situs</Link>
+            {teksStatus}
+            {btnSimpan}
+          </span>
         </div>
-        <span className="ml-auto flex flex-wrap items-center gap-2">
-          <button type="button" onClick={muatUlang} className={tombol}>&#8635; Muat ulang</button>
-          <Link href={alamat.split("?")[0] || "/"} className={tombol}>Situs</Link>
-          <span className={`text-xs ${jumlahUbahan > 0 || status === "gagal" ? "text-[#f4bf4f]" : "text-[#a8957a]"}`}>{barisStatus}</span>
-          <button type="button" onClick={simpan} disabled={jumlahUbahan === 0 || status === "menyimpan"}
-            className={`rounded-lg px-5 py-1.5 text-sm font-semibold transition ${jumlahUbahan > 0 ? "bg-[#d9a441] text-[#1b1108] hover:brightness-110" : "cursor-not-allowed bg-[#d9a441]/25 text-[#1b1108]/60"}`}>
-            Simpan
-          </button>
-        </span>
+        {/* HP: dua baris ringkas; aksi lain ada di menu titik tiga */}
+        <div className="md:hidden">
+          <div className="flex items-center gap-2 px-3 pt-2">
+            <Link href="/admin" aria-label="Kembali ke Admin" className={tombol}>&larr;</Link>
+            {selHalaman("min-w-0 flex-1")}
+            {btnSimpan}
+            <div className="relative">
+              <button type="button" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label="Menu lainnya" className={`${tombol} px-3`}>&#8942;</button>
+              {menu && (
+                <>
+                  <button type="button" aria-label="Tutup menu" onClick={() => setMenu(false)} className="fixed inset-0 z-40 cursor-default" />
+                  <div className="absolute right-0 top-full z-50 mt-1 w-64 space-y-2 rounded-xl border border-white/15 bg-[#241a10] p-3 shadow-2xl">
+                    <button type="button" onClick={() => { muatUlang(); setMenu(false); }} className={`${tombol} block w-full text-left`}>&#8635; Muat ulang</button>
+                    <Link href={alamat.split("?")[0] || "/"} className={`${tombol} block w-full`}>Situs</Link>
+                    <input value={alamat} onChange={(e) => setAlamat(e.target.value)} aria-label="Alamat halaman" spellCheck={false}
+                      onKeyDown={(e) => { if (e.key === "Enter") { lompat(alamat); setMenu(false); } }} className={`${pilih} w-full`} />
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-2 px-3 py-2">
+            {grupMode}
+            {btnPerangkat}
+            <span className="min-w-0 truncate">{teksStatus}</span>
+          </div>
+        </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-white/10 bg-[#1b130c] px-3 py-2">
+      {barisPerangkat && (
+      <div className="flex items-center gap-2 overflow-x-auto whitespace-nowrap border-b border-white/10 bg-[#1b130c] px-3 py-2 [scrollbar-width:none] [&>*]:shrink-0">
         {edit ? (
           <>
             <select aria-label="Ukuran perangkat" value={perangkat} onChange={(e) => setPerangkat(e.target.value)} className={`${pilih} max-w-[16rem]`}>
@@ -303,12 +359,13 @@ export function PratinjauEditor({ awal }: { awal: string }) {
               <option value="fit">Fit ({Math.round(fit * 100)}%)</option>
               {[25, 50, 75, 100].map((z) => <option key={z} value={z}>{z}%</option>)}
             </select>
-            <span className="text-sm text-[#cdbb9d]">Situs bisa diklik di sini (menu, tombol, tautan).</span>
+            <span className="text-sm text-[#cdbb9d] max-md:hidden">Situs bisa diklik di sini (menu, tombol, tautan).</span>
           </>
         )}
       </div>
+      )}
 
-      <div className="relative flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1 max-lg:flex-col">
         <div ref={area} className={`min-w-0 flex-1 overflow-auto bg-[#0f0b07] ${penuh ? "" : "p-6 max-lg:p-3"}`}
           style={penuh ? undefined : { backgroundImage: "radial-gradient(rgba(255,255,255,.06) 1px, transparent 1px)", backgroundSize: "18px 18px" }}>
           {penuh ? (
@@ -324,7 +381,7 @@ export function PratinjauEditor({ awal }: { awal: string }) {
         </div>
 
         {edit && (
-          <aside className="flex w-[26rem] max-w-[46vw] shrink-0 flex-col border-l border-white/10 bg-[#1b130c] max-lg:absolute max-lg:inset-x-0 max-lg:bottom-0 max-lg:h-[62%] max-lg:w-full max-lg:max-w-none max-lg:border-l-0 max-lg:border-t">
+          <aside className={`flex w-[26rem] max-w-[46vw] shrink-0 flex-col border-l border-white/10 bg-[#1b130c] max-lg:w-full max-lg:max-w-none max-lg:border-l-0 max-lg:border-t ${panelTutup ? "max-lg:h-auto" : "max-lg:h-[46%]"}`}>
             <div className="flex items-center border-b border-white/10">
               {(["isian", "struktur"] as const).map((t) => (
                 <button key={t} type="button" onClick={() => setTab(t)}
@@ -332,10 +389,11 @@ export function PratinjauEditor({ awal }: { awal: string }) {
                   {t === "isian" ? "Isian" : "Struktur"}
                 </button>
               ))}
+              <button type="button" onClick={() => setPanelTutup(!panelTutup)} aria-expanded={!panelTutup} aria-label={panelTutup ? "Buka panel" : "Ciutkan panel"} className="px-3 text-lg text-[#cdbb9d] hover:text-[#f2e7d5] lg:hidden">{panelTutup ? "\u25B4" : "\u25BE"}</button>
               {tab === "isian" && (panel || teksAktif) && <button type="button" onClick={() => { setPanel(null); setTeksAktif(null); }} aria-label="Tutup penyunting" className="px-3 text-lg text-[#cdbb9d] hover:text-[#f2e7d5]">&times;</button>}
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className={`min-h-0 flex-1 overflow-y-auto ${panelTutup ? "max-lg:hidden" : ""}`}>
               {tab === "isian" ? (
                 teksAktif ? (
                   <div className="m-3 space-y-3 rounded-xl border border-white/10 p-4 text-sm">

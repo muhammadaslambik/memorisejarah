@@ -169,7 +169,7 @@ export default async function Home() {
           <div className={cfg.videoTampil === 1 ? "mt-6 xl:-mt-11" : "mt-6"}>
             {cfg.videoTampil === 1 ? (
               <GrupPemutarInfo>
-                <KaruselKartu tampil={1} batasLebar tanpaPanah>
+                <KaruselKartu tampil={1} batasLebar>
                   {vidAtas.map((v) => <VideoCardPutar key={v.id} slug={v.slug} title={v.title} youtubeId={v.youtubeId} tanggalTeks={tanggalHari(v.publishedAt)} />)}
                 </KaruselKartu>
               </GrupPemutarInfo>

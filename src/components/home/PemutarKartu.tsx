@@ -205,10 +205,12 @@ function SampulJernih({ ytId, cadangan }: { ytId: string; cadangan: string }) {
   return <img key={tahap} {...atribut} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={turun} onLoad={kecil} className="h-full w-full object-cover" />;
 }
 
-export function PemutarKartu({ ytId, poster, judul, label, jernih = false, panahKiri = null, panahKanan = null }: {
-  ytId: string; poster: string; judul: string; label?: string; jernih?: boolean;
-  panahKiri?: (() => void) | null; panahKanan?: (() => void) | null; // panah di tepi sampul (hanya saat video tidak diputar)
-}) {
+// PAKET-68: true bila ada kartu video yang sedang diputar di dalam GrupPemutarInfo (dipakai karusel untuk menyembunyikan panah gesernya)
+export function useGrupAktif(): boolean {
+  return !!useContext(CtxGrup)?.aktif;
+}
+
+export function PemutarKartu({ ytId, poster, judul, label, jernih = false }: { ytId: string; poster: string; judul: string; label?: string; jernih?: boolean }) {
   const grup = useContext(CtxGrup);
   const global = usePemutar();
   const globalAktif = usePemutarAktif();
@@ -231,7 +233,7 @@ export function PemutarKartu({ ytId, poster, judul, label, jernih = false, panah
   const pindah = (k: string | null) => { if (k && grup) grup.setAktif(k); };
 
   return (
-    <div ref={akar} className="relative">
+    <div ref={akar}>
       {aktif ? (
         <Putar ytId={ytId} judul={judul} poster={poster} adaSebelum={!!sebelum} adaBerikut={!!berikut} onSebelum={() => pindah(sebelum)} onBerikut={() => pindah(berikut)} onTutup={tutup} />
       ) : (
@@ -244,13 +246,6 @@ export function PemutarKartu({ ytId, poster, judul, label, jernih = false, panah
           </span>
           {label && <span className="absolute bottom-2 left-2 rounded bg-black/65 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">{label}</span>}
         </button>
-      )}
-      {/* PAKET-67: panah geser ke video lain, hanya saat video tidak diputar (saat diputar ada tombol sebelumnya/berikutnya di dalam pemutar) */}
-      {!aktif && panahKiri && (
-        <button type="button" onClick={panahKiri} aria-label="Video sebelumnya" className="absolute left-2 top-1/2 z-10 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-2xl leading-none text-white transition hover:bg-ms-gold hover:text-ms-bg sm:left-3">&lsaquo;</button>
-      )}
-      {!aktif && panahKanan && (
-        <button type="button" onClick={panahKanan} aria-label="Video berikutnya" className="absolute right-2 top-1/2 z-10 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-2xl leading-none text-white transition hover:bg-ms-gold hover:text-ms-bg sm:right-3">&rsaquo;</button>
       )}
     </div>
   );

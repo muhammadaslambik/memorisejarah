@@ -189,7 +189,26 @@ function Putar({ ytId, judul, poster, adaSebelum, adaBerikut, onSebelum, onBerik
   );
 }
 
-export function PemutarKartu({ ytId, poster, judul, label }: { ytId: string; poster: string; judul: string; label: string }) {
+// PAKET-67: sampul beresolusi tinggi untuk satu kartu besar. Browser memilih sendiri 480/640/1280px sesuai lebar tampil;
+// bila sampul 1280px tidak ada di YouTube (jawabannya gambar placeholder kecil), otomatis turun ke 640px lalu 480px. Dimuat malas agar ringan.
+function SampulJernih({ ytId, cadangan }: { ytId: string; cadangan: string }) {
+  const [tahap, setTahap] = useState(0);
+  const hq = cadangan || `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`;
+  const sd = `https://i.ytimg.com/vi/${ytId}/sddefault.jpg`;
+  const max = `https://i.ytimg.com/vi/${ytId}/maxresdefault.jpg`;
+  const turun = () => setTahap((t) => Math.min(2, t + 1));
+  const kecil = (e: React.SyntheticEvent<HTMLImageElement>) => { if (e.currentTarget.naturalWidth > 0 && e.currentTarget.naturalWidth <= 160) turun(); };
+  const atribut = tahap === 0
+    ? { src: hq, srcSet: `${hq} 480w, ${sd} 640w, ${max} 1280w`, sizes: "(min-width: 1280px) 832px, 100vw" }
+    : tahap === 1 ? { src: sd } : { src: hq };
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img key={tahap} {...atribut} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={turun} onLoad={kecil} className="h-full w-full object-cover" />;
+}
+
+export function PemutarKartu({ ytId, poster, judul, label, jernih = false, panahKiri = null, panahKanan = null }: {
+  ytId: string; poster: string; judul: string; label?: string; jernih?: boolean;
+  panahKiri?: (() => void) | null; panahKanan?: (() => void) | null; // panah di tepi sampul (hanya saat video tidak diputar)
+}) {
   const grup = useContext(CtxGrup);
   const global = usePemutar();
   const globalAktif = usePemutarAktif();
@@ -212,19 +231,26 @@ export function PemutarKartu({ ytId, poster, judul, label }: { ytId: string; pos
   const pindah = (k: string | null) => { if (k && grup) grup.setAktif(k); };
 
   return (
-    <div ref={akar}>
+    <div ref={akar} className="relative">
       {aktif ? (
         <Putar ytId={ytId} judul={judul} poster={poster} adaSebelum={!!sebelum} adaBerikut={!!berikut} onSebelum={() => pindah(sebelum)} onBerikut={() => pindah(berikut)} onTutup={tutup} />
       ) : (
         <button type="button" onClick={mulai} aria-label={`Putar: ${judul}`} className="group/m relative block aspect-video w-full overflow-hidden bg-gradient-to-br from-red-900/70 to-ms-surface text-left">
-          {poster && /* eslint-disable-next-line @next/next/no-img-element */ <img src={poster} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-full w-full object-cover" />}
+          {jernih ? <SampulJernih ytId={ytId} cadangan={poster} /> : poster && /* eslint-disable-next-line @next/next/no-img-element */ <img src={poster} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-full w-full object-cover" />}
           <span className="absolute inset-0 grid place-items-center">
             <span className="grid h-14 w-14 place-items-center rounded-full bg-black/60 text-white transition group-hover/m:scale-110 group-hover/m:bg-ms-gold group-hover/m:text-ms-bg">
               <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6"><path d="M8 5v14l11-7z" /></svg>
             </span>
           </span>
-          <span className="absolute bottom-2 left-2 rounded bg-black/65 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">{label}</span>
+          {label && <span className="absolute bottom-2 left-2 rounded bg-black/65 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">{label}</span>}
         </button>
+      )}
+      {/* PAKET-67: panah geser ke video lain, hanya saat video tidak diputar (saat diputar ada tombol sebelumnya/berikutnya di dalam pemutar) */}
+      {!aktif && panahKiri && (
+        <button type="button" onClick={panahKiri} aria-label="Video sebelumnya" className="absolute left-2 top-1/2 z-10 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-2xl leading-none text-white transition hover:bg-ms-gold hover:text-ms-bg sm:left-3">&lsaquo;</button>
+      )}
+      {!aktif && panahKanan && (
+        <button type="button" onClick={panahKanan} aria-label="Video berikutnya" className="absolute right-2 top-1/2 z-10 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-2xl leading-none text-white transition hover:bg-ms-gold hover:text-ms-bg sm:right-3">&rsaquo;</button>
       )}
     </div>
   );

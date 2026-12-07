@@ -166,7 +166,7 @@ export default async function Home() {
           <div className="relative">
           {cfg.videoTampil === 1 ? <JudulMelekat teks="beranda.videoPilihanJudul">{T("videoPilihanJudul")}</JudulMelekat> : <SectionTitle teks="beranda.videoPilihanJudul">{T("videoPilihanJudul")}</SectionTitle>}
           {/* PAKET-52: 1 video terlihat = diputar langsung di beranda dan dirapatkan ke garis judul di layar lebar */}
-          <div className={cfg.videoTampil === 1 ? "mt-3 xl:-mt-11" : "mt-6"}>
+          <div className={cfg.videoTampil === 1 ? "mt-6 xl:-mt-11" : "mt-6"}>
             {cfg.videoTampil === 1 ? (
               <GrupPemutarInfo>
                 <KaruselKartu tampil={1} batasLebar>
